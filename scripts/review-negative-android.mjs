@@ -2,14 +2,16 @@
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 const apk=process.argv[2],app='com.seedsbits.game.preview',out='test-results/markets-android';fs.mkdirSync(out,{recursive:true});
 const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',timeout:60000,maxBuffer:8e6}).trim();
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const report={source:process.env.GITHUB_SHA,sdk:'ru.rustore.sdk:review:10.5.2',package:app,physicalPhone:false,realForm:'NOT_TESTED_UNPUBLISHED_PREVIEW',cases:[]};
+const report={source:process.env.GITHUB_SHA,sdk:'ru.rustore.sdk:review:10.5.2',package:app,apkSha256:createHash('sha256').update(fs.readFileSync(apk)).digest('hex'),signing:'temporary CI acceptance certificate; debuggable candidate',physicalPhone:false,realForm:'NOT_TESTED_UNPUBLISHED_PREVIEW',cases:[]};
 const checkpoint=()=>fs.writeFileSync(out+'/review51-real-sdk.json',JSON.stringify(report,null,2));
 async function run(label){
  adb('shell','svc','power','stayon','true');adb('shell','input','keyevent','KEYCODE_WAKEUP');adb('shell','wm','dismiss-keyguard');
  adb('install','-r',apk);adb('shell','am','force-stop',app);adb('shell','pm','clear',app);
+ report.apkVersion=adb('shell','dumpsys','package',app).split('\n').filter(s=>/versionCode=|versionName=/.test(s));checkpoint();
  const p={version:3,active:'classic',sessions:{classic:{rules:1,current:{board:[5,5],moves:0,additions:0,scroll:0},history:[]}},done:[],seen:[],hints:{},meta:{version:2,wallet:0,since:'2026-11-01',completed:0,unassisted:0,attempts:{classic:{id:'review51-native',completed:false}},engagement:{sessions:2,activeMs:600000,reviewAttempts:0}}};
  const esc=v=>v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
  const xml=`<?xml version="1.0" encoding="utf-8"?><map><string name="seeds-bits.progress.v2">${esc(JSON.stringify(p))}</string><string name="seeds-bits.settings.v1">${esc(JSON.stringify({tutorialDone:true,reminders:false,sound:false,vibration:false}))}</string></map>`;

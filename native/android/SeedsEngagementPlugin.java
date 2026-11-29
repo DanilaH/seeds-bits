@@ -55,7 +55,7 @@ public class SeedsEngagementPlugin extends Plugin {
     return entry;
   }
   @PluginMethod public void configuration(PluginCall call) {
-    call.resolve(new JSObject().put("available",true).put("reviewAvailable",supportedChannel()).put("reviewActive",reviewing && "launch".equals(phase)).put("reviewToken",token).put("granted",SeedsDailyReminder.allowed(getContext())).put("entry",consumeEntry(getActivity().getIntent())));
+    getActivity().runOnUiThread(()->call.resolve(new JSObject().put("available",true).put("reviewAvailable",supportedChannel()).put("reviewActive",reviewing && "launch".equals(phase)).put("reviewToken",token).put("granted",SeedsDailyReminder.allowed(getContext())).put("entry",consumeEntry(getActivity().getIntent()))));
   }
   @PluginMethod public void openNotificationSettings(PluginCall call) {
     getActivity().runOnUiThread(()->{
@@ -146,14 +146,15 @@ public class SeedsEngagementPlugin extends Plugin {
   private String reviewError(Throwable error) {
     String name=error.getClass().getSimpleName();
     android.util.Log.i("SeedsReview","error_class="+name);
-    if(name.equals("RuStoreReviewExists"))return "exists";
-    if(name.equals("RuStoreRequestLimitReached"))return "limited";
-    if(name.equals("RuStoreNotInstalledException"))return "not_installed";
-    if(name.equals("RuStoreUserUnauthorizedException"))return "unauthorized";
-    if(name.equals("RuStoreOutdatedException"))return "outdated";
-    if(name.equals("RuStoreInvalidReviewInfo"))return "invalid_info";
-    if(name.equals("RuStoreUserBannedException"))return "user_banned";
-    if(name.equals("RuStoreApplicationBannedException"))return "app_banned";
+    // Core exception names are obfuscated by R8. Class identity survives it.
+    if(error instanceof ru.rustore.sdk.review.errors.RuStoreReviewExists)return "exists";
+    if(error instanceof ru.rustore.sdk.review.errors.RuStoreRequestLimitReached)return "limited";
+    if(error instanceof ru.rustore.sdk.core.exception.RuStoreNotInstalledException)return "not_installed";
+    if(error instanceof ru.rustore.sdk.core.exception.RuStoreUserUnauthorizedException)return "unauthorized";
+    if(error instanceof ru.rustore.sdk.core.exception.RuStoreOutdatedException)return "outdated";
+    if(error instanceof ru.rustore.sdk.review.errors.RuStoreInvalidReviewInfo)return "invalid_info";
+    if(error instanceof ru.rustore.sdk.core.exception.RuStoreUserBannedException)return "user_banned";
+    if(error instanceof ru.rustore.sdk.core.exception.RuStoreApplicationBannedException)return "app_banned";
     String message=error.getMessage();
     if(message!=null && (message.toLowerCase(java.util.Locale.ROOT).contains("not verified") ||
         message.toLowerCase(java.util.Locale.ROOT).contains("signature")))return "verification_failed";
