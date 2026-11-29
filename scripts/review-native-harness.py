@@ -48,7 +48,7 @@ public class Harness{
  fresh();a=prepare();p.handleOnPause();m.prepare.ok(new ReviewInfo());check("background_cancels_preparation",a.result.get("status").equals("backgrounded")&&a.replies==1);
  fresh();a=prepare();m.prepare.fail(new RuStoreNotInstalledException());check("missing_store_classified",a.result.get("status").equals("not_installed"));
  fresh();a=prepare();m.prepare.fail(new RuStoreReviewExists());check("exists_classified",a.result.get("status").equals("exists"));
- fresh();ready();PluginCall b=launch();m.launch.ok(new Object());m.launch.fail(new RuStoreInvalidReviewInfo());check("terminal_callback_exactly_once",b.result.get("status").equals("finished")&&b.replies==1);
+ fresh();ready();PluginCall b=launch();PluginCall config=new PluginCall();p.configuration(config);check("WebView_configuration_restores_active_token",Boolean.TRUE.equals(config.result.get("reviewActive")) && token.equals(config.result.get("reviewToken")));m.launch.ok(new Object());m.launch.fail(new RuStoreInvalidReviewInfo());check("terminal_callback_exactly_once",b.result.get("status").equals("finished")&&b.replies==1);
  fresh();ready();b=launch();p.activity.focused=false;p.handleOnPause();Handler.advance(120000);check("deadline_does_not_close_external_window",b.replies==0&&SeedsEngagementPlugin.externalWindow);
  p.activity.focused=true;p.handleOnResume();Handler.advance(2000);check("foreground_focus_recovers_lost_callback",b.result.get("status").equals("recovered_foreground")&&!SeedsEngagementPlugin.externalWindow);
  Task<Object> old=m.launch;PluginCall next=prepare();old.ok(new Object());check("old_launch_callback_cannot_finish_new_prepare",next.replies==0);m.prepare.ok(new ReviewInfo());

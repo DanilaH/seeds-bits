@@ -35,3 +35,10 @@ test('RV02 loss of state RPC does not flood native calls; terminal callback stil
  await vi.advanceTimersByTimeAsync(30000);expect(state).toHaveBeenCalledTimes(1);
  finish({status:'finished'});expect(await p).toEqual({status:'finished'});expect(review).toHaveBeenCalledTimes(1);
 });
+
+test('RV02 WebView restore attaches to native state without another launch',async()=>{
+ vi.useFakeTimers();let state:any={status:'launching',active:true,safeToResume:false};
+ const review=vi.fn(async()=>({status:'finished'}));const p=launchStoreReview(bridge({review,reviewState:async()=>state}),'saved',50,true);
+ await vi.advanceTimersByTimeAsync(1000);expect(review).not.toHaveBeenCalled();
+ state={status:'finished',active:false,safeToResume:true};await vi.advanceTimersByTimeAsync(100);expect(await p).toEqual(state);
+});

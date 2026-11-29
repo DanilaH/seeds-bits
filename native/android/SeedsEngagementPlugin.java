@@ -17,6 +17,7 @@ import ru.rustore.sdk.review.model.ReviewInfo;
 public class SeedsEngagementPlugin extends Plugin {
   static volatile boolean foreground, externalWindow;
   private volatile boolean reviewing;
+  private boolean notificationActive;
   private final Handler handler=new Handler(Looper.getMainLooper());
   private PluginCall reviewCall;
   private volatile int reviewGeneration;
@@ -54,7 +55,7 @@ public class SeedsEngagementPlugin extends Plugin {
     return entry;
   }
   @PluginMethod public void configuration(PluginCall call) {
-    call.resolve(new JSObject().put("available",true).put("reviewAvailable",supportedChannel()).put("granted",SeedsDailyReminder.allowed(getContext())).put("entry",consumeEntry(getActivity().getIntent())));
+    call.resolve(new JSObject().put("available",true).put("reviewAvailable",supportedChannel()).put("reviewActive",reviewing && "launch".equals(phase)).put("reviewToken",token).put("granted",SeedsDailyReminder.allowed(getContext())).put("entry",consumeEntry(getActivity().getIntent())));
   }
   @PluginMethod public void openNotificationSettings(PluginCall call) {
     getActivity().runOnUiThread(()->{
@@ -70,6 +71,7 @@ public class SeedsEngagementPlugin extends Plugin {
     android.util.Log.i("SeedsNotifications", "request_entered");
     getActivity().runOnUiThread(()->{
       try {
+        if(reviewing || externalWindow){call.reject("External flow active","ENGAGEMENT_BUSY");return;}
         android.util.Log.i("SeedsNotifications", "request_on_main: " + getPermissionState("notifications"));
         if(getPermissionState("notifications")==null) {
           call.reject("Notification permission alias unavailable", "NOTIFICATION_PERMISSION");return;
@@ -78,12 +80,13 @@ public class SeedsEngagementPlugin extends Plugin {
           call.reject("Activity unavailable", "NOTIFICATION_ACTIVITY");return;
         }
         if(Build.VERSION.SDK_INT>=33 && getPermissionState("notifications")!=PermissionState.GRANTED)
-          requestPermissionForAlias("notifications",call,"notificationPermission");
+          {notificationActive=true;requestPermissionForAlias("notifications",call,"notificationPermission");}
         else notificationPermission(call);
-      }catch(Exception error){android.util.Log.w("SeedsNotifications", "request_error: " + error.getClass().getSimpleName());call.reject("Notification request unavailable", "NOTIFICATION_REQUEST", error);}
+      }catch(Exception error){notificationActive=false;android.util.Log.w("SeedsNotifications", "request_error: " + error.getClass().getSimpleName());call.reject("Notification request unavailable", "NOTIFICATION_REQUEST", error);}
     });
   }
   @PermissionCallback private void notificationPermission(PluginCall call) {
+    notificationActive=false;
     android.util.Log.i("SeedsNotifications", "permission_callback");
     call.resolve(new JSObject().put("available",true).put("granted",SeedsDailyReminder.allowed(getContext())));
   }
@@ -99,7 +102,7 @@ public class SeedsEngagementPlugin extends Plugin {
   @PluginMethod public void prepareReview(PluginCall call) {
     getActivity().runOnUiThread(()->{
       if(!supportedChannel()){call.resolve(new JSObject().put("status","unsupported_channel").put("launched",false));return;}
-      if(reviewing || !gameFocused() || SeedsMonetizationPlugin.fullscreenActive){call.resolve(new JSObject().put("status","unavailable"));return;}
+      if(reviewing || notificationActive || !gameFocused() || SeedsMonetizationPlugin.fullscreenActive){call.resolve(new JSObject().put("status","unavailable"));return;}
       prepared=null;preparedAt=0;launched=false;token=java.util.UUID.randomUUID().toString();
       reviewing=true;phase="prepare";reviewCall=call;final int generation=++reviewGeneration;
       handler.postDelayed(()->{if(generation==reviewGeneration && reviewing)finishReview("prepare_timeout");},10000);
@@ -124,7 +127,7 @@ public class SeedsEngagementPlugin extends Plugin {
   @PluginMethod public void review(PluginCall call) {
     getActivity().runOnUiThread(()->{
       if(!supportedChannel()){call.resolve(new JSObject().put("status","unsupported_channel").put("launched",false));return;}
-      if(reviewing || !gameFocused() || SeedsMonetizationPlugin.fullscreenActive || prepared==null || !token.equals(call.getString("token","")) ||
+      if(reviewing || notificationActive || !gameFocused() || SeedsMonetizationPlugin.fullscreenActive || prepared==null || !token.equals(call.getString("token","")) ||
           android.os.SystemClock.elapsedRealtime()-preparedAt>=240000){call.resolve(new JSObject().put("status","invalid_info").put("launched",false));return;}
       reviewing=true;launched=true;phase="launch";externalWindow=true;reviewCall=call;
       final int generation=++reviewGeneration;

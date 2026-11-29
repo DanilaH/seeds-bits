@@ -9,6 +9,8 @@ export type NotificationState = {
   available: boolean;
   entry?: boolean;
   reviewAvailable?: boolean;
+  reviewActive?: boolean;
+  reviewToken?: string;
 };
 export type ReviewReply = {status: string; token?: string; safeToResume?: boolean; active?: boolean; launched?: boolean};
 export interface EngagementBridge {
@@ -89,20 +91,20 @@ export async function prepareStoreReview(bridge: EngagementBridge, timeoutMs = 1
  * Native state supplies the game-window/lifecycle evidence, even if the reply is lost.
  * A missing state RPC stays blocked until that evidence is available or a cold boot.
  */
-export async function launchStoreReview(bridge: EngagementBridge, token?: string, intervalMs = 500): Promise<ReviewReply> {
+export async function launchStoreReview(bridge: EngagementBridge, token?: string, intervalMs = 500, resumeOnly = false): Promise<ReviewReply> {
   let settled=false;
   let stateCall: Promise<ReviewReply | undefined> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   return new Promise<ReviewReply>(resolve=>{
     const finish=(reply: ReviewReply)=>{if(settled)return;settled=true;clearTimeout(timer);resolve(reply);};
-    void Promise.resolve().then(()=>bridge.review({token})).then(finish,()=>{
+    if(!resumeOnly)void Promise.resolve().then(()=>bridge.review({token})).then(finish,()=>{
       // A rejected transport is not proof that the external window closed.
       if(!bridge.reviewState) finish({status:"bridge_error"});
     });
     const poll=async()=>{
       if(settled || !bridge.reviewState)return;
       // Bound a lost state callback too, without treating it as safe-to-resume.
-      stateCall ??= bridge.reviewState({token}).catch(()=>undefined).finally(()=>{stateCall=undefined;});
+      stateCall ??= Promise.resolve().then(()=>bridge.reviewState!({token})).catch(()=>undefined).finally(()=>{stateCall=undefined;});
       const state=await Promise.race([stateCall,
         new Promise<undefined>(r=>setTimeout(r,intervalMs))]);
       if(settled)return;

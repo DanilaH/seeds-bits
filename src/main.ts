@@ -4020,6 +4020,7 @@ async function boot() {
     const readConfiguration = optionalSingleFlight("notification-configuration", () => engagementBridge!.configuration().then(config=>{
       engagementAvailable=config.available;notificationGranted=config.granted;
       reviewAvailable=config.reviewAvailable ?? Boolean(import.meta.env.DEV && window.__SEEDS_ENGAGEMENT_TEST__);
+      restoreNativeReview(config);
       pendingDailyOpen ||= Boolean(config.entry);
       updateEngagementCopy();void openDailyNotification();
       return config;
@@ -4045,6 +4046,7 @@ async function boot() {
           void optionalSingleFlight("notification-configuration", () => engagementBridge!.configuration())
             .then((c) => {
               if (!c) return;
+              restoreNativeReview(c);
               notificationGranted = c.granted;
               updateEngagementCopy();
               if (c.entry) {
@@ -5046,6 +5048,17 @@ async function tryResultEngagement() {
     return;
   }
   await tryReview();
+}
+function restoreNativeReview(config: {reviewActive?: boolean;reviewToken?: string}) {
+  if(!config.reviewActive || !engagementBridge || engagementActive)return;
+  // WebView recreation must reattach to the existing native flow, not launch it again.
+  engagementActive=true;reviewPreparing=true;syncPauseState();
+  void launchStoreReview(engagementBridge,config.reviewToken,500,true).then(async result=>{
+    if(result.status==="exists")experience(progress).reviewDone=true;
+    track("review_flow",{stage:"restore",status:result.status});await save();
+  }).finally(()=>{
+    engagementActive=false;reviewPreparing=false;lastExternalAt=performance.now();syncPauseState();
+  });
 }
 function reviewSafe(completedSession = session) {
   return reviewAvailable && engagementAvailable && engagementBridge && session === completedSession &&

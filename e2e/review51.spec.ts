@@ -107,6 +107,8 @@ async function seed(
       w.__SEEDS_ENGAGEMENT_TEST__ = {
         configuration: async () => ({
           reviewAvailable: w.reviewAvailable !== false,
+          reviewActive: sessionStorage.reviewPending === "true",
+          reviewToken: "same-native-flow",
           available: true,
           granted: w.permission,
           entry: options.entry && !sessionStorage.entryUsed,
@@ -120,7 +122,9 @@ async function seed(
         openNotificationSettings: async () => {
           w.engagementCalls.push({ name: "system_notification_settings" });
         },
+        reviewState: async () => ({status:sessionStorage.reviewPending === "true" ? "launching" : "finished",active:sessionStorage.reviewPending === "true",safeToResume:sessionStorage.reviewPending !== "true"}),
         review: async () => {
+          sessionStorage.reviewLaunches=String(Number(sessionStorage.reviewLaunches??0)+1);
           w.engagementCalls.push({ name: "native_review" });
           return { status: "finished" };
         },
@@ -198,4 +202,31 @@ test('RV02 hung launch stays paused while native external window is active, resu
 test('RV03 non-RuStore configuration never prepares or reserves a launch',async({page})=>{
  await page.addInitScript(()=>(window as any).reviewAvailable=false);await seed(page,{review:true});await page.locator('#resume').click();await remove(page);await page.waitForTimeout(1300);
  expect((await stored(page)).meta.engagement.reviewAttempts).toBe(0);expect((await stored(page)).meta.engagement.lastReviewPrepareAt).toBeUndefined();
+});
+
+test('RV02 reload reattaches to the existing native form without duplicating launch or spending another attempt',async({page})=>{
+ await seed(page,{review:true});
+ await page.evaluate(()=>{
+  const w=window as any;w.__SEEDS_ENGAGEMENT_TEST__.review=()=>{sessionStorage.reviewPending='true';sessionStorage.reviewLaunches=String(Number(sessionStorage.reviewLaunches??0)+1);return new Promise(()=>{});};
+ });
+ await page.locator('#resume').click();await remove(page);await expect.poll(()=>page.locator('#app').evaluate(e=>e.inert)).toBe(true);
+ await page.reload();await expect.poll(()=>page.locator('#app').evaluate(e=>e.inert)).toBe(true);
+ expect(await page.evaluate(()=>sessionStorage.reviewLaunches)).toBe('1');expect((await stored(page)).meta.engagement.reviewAttempts).toBe(1);
+ await page.evaluate(()=>sessionStorage.reviewPending='false');await expect.poll(()=>page.locator('#app').evaluate(e=>e.inert)).toBe(false);
+ expect((await stored(page)).meta.engagement.reviewAttempts).toBe(1);
+});
+test('RV01 failed reservation write prevents native launch and restores only its budget across reload',async({page})=>{
+ await seed(page,{review:true});await page.evaluate(key=>{
+  const original=Storage.prototype.setItem,w=window as any;w.reservationWriteFailed=false;
+  Storage.prototype.setItem=function(k,v){
+   if(k===key && JSON.parse(v).meta?.engagement?.reviewAttempts===1){w.reservationWriteFailed=true;throw new DOMException('held reservation','QuotaExceededError');}
+   return original.call(this,k,v);
+  };
+ },key);
+ await page.locator('#resume').click();await remove(page);
+ await expect.poll(()=>page.evaluate(()=>(window as any).reservationWriteFailed)).toBe(true);
+ await expect.poll(async()=>(await stored(page)).meta.engagement.reviewAttempts).toBe(0);
+ expect((await stored(page)).meta.engagement.lastReviewAt).toBeUndefined();
+ expect(await page.evaluate(()=>(window as any).engagementCalls.filter((e:any)=>e.name==='native_review').length)).toBe(0);
+ await page.reload();expect((await stored(page)).meta.engagement.reviewAttempts).toBe(0);expect((await stored(page)).meta.engagement.lastReviewPrepareAt).toBeTruthy();
 });
