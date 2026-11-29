@@ -301,6 +301,19 @@ public class AuditHarness {
   PluginCall reviewBlocked=request("interstitial");p.show(reviewBlocked);
   check("RV51_review_blocks_native_ad","unavailable".equals(reviewBlocked.result.get("status")),"no ad opportunity/cooldown change");
   SeedsEngagementPlugin.externalWindow=false;
+  SeedsApplication.calls=0;
+  boolean reviewDiagnosticsAccepted=true;
+  for(String name:new String[]{"review_eligibility","review_prepare","review_request","review_flow"}) {
+    PluginCall diagnostic=new PluginCall(new JSObject().put("name",name).put("data",new JSObject().put("status","sdk_error")));
+    p.report(diagnostic);reviewDiagnosticsAccepted &= Boolean.TRUE.equals(diagnostic.result.get("accepted"));
+  }
+  check("RV51_diagnostics_native_dispatch",reviewDiagnosticsAccepted && SeedsApplication.calls==4,"all four review phases reach the actual native analytics dispatch");
+  boolean falseClaimsRejected=true;
+  for(String name:new String[]{"review_submitted","review_shown"}) {
+    PluginCall falseClaim=new PluginCall(new JSObject().put("name",name));p.report(falseClaim);
+    falseClaimsRejected &= Boolean.FALSE.equals(falseClaim.result.get("accepted"));
+  }
+  check("RV51_no_rating_or_impression_claim",falseClaimsRejected && SeedsApplication.calls==4,"completion cannot register an inferred rating or impression");
   p.activity.packages.info.lastUpdateTime++;
   var cached=SeedsInstallStore.class.getDeclaredField("captured");
   cached.setAccessible(true);
