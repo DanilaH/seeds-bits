@@ -14,6 +14,7 @@ jobs:
     timeout-minutes: 25
     env:
       SEEDS_BUILD_FLAVOR: release
+      SEEDS_ARTIFACT_CHANNEL: rustore
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

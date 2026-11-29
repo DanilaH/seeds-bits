@@ -1,0 +1,75 @@
+{
+  "repository": "DanilaH/seeds-bits",
+  "source": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+  "overlappingSuitesDoNotSum": true,
+  "primary": {
+    "run": 46297864238,
+    "pushRun": 46297859672,
+    "status": "SUCCESS",
+    "unit": 201,
+    "model": 2,
+    "additionalBrowser": 15,
+    "e2e": 860,
+    "androidBuild": "PASS"
+  },
+  "review": {
+    "targetedBrowser": 18,
+    "controlledNative": 28,
+    "nativeAdsAndDispatchHarness": 68,
+    "nativeAnalyticsDispatch": "PASS; eligibility/prepare/request/flow accepted, submitted/shown rejected"
+  },
+  "otherRuns": {
+    "functional": 46297859716,
+    "stability": 46297859669,
+    "visual": 46297859698,
+    "preview": 46297859699
+  },
+  "realSdk": "PASS, real-sdk-demo.json",
+  "previewFullConclusion": "SUCCESS_AFTER_OFFLINE_TRANSPORT_RETRY",
+  "physicalPhone": "UNKNOWN",
+  "realPublishedForm": "UNKNOWN",
+  "appmetricaDashboardArrival": "UNKNOWN",
+  "published": false,
+  "runtimeSource": "204145f4956d9f56b508eec05dae75db1cec103e",
+  "allCurrentSourceRuns": "SUCCESS",
+  "currentSourceRuns": [
+    {
+      "id": 46297864238,
+      "conclusion": "success"
+    },
+    {
+      "id": 46297859672,
+      "conclusion": "success"
+    },
+    {
+      "id": 46297859698,
+      "conclusion": "success"
+    },
+    {
+      "id": 46297859716,
+      "conclusion": "success"
+    },
+    {
+      "id": 46297859669,
+      "conclusion": "success"
+    },
+    {
+      "id": 46297859699,
+      "conclusion": "success"
+    }
+  ],
+  "offline": {
+    "attempt": 2,
+    "job": 141461480943,
+    "artifact": 15327185474,
+    "status": "PASS",
+    "actualReboot": true,
+    "nativeReloads": 10,
+    "classicForceStops": 20
+  },
+  "demo": {
+    "job": 141457319551,
+    "artifact": 15324902994,
+    "status": "PASS"
+  }
+}

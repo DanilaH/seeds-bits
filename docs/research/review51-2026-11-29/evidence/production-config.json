@@ -1,0 +1,23 @@
+{
+  "source": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+  "unsignedOnly": true,
+  "published": false,
+  "firstSession": true,
+  "productionConfiguration": true,
+  "liveDelivery": "UNKNOWN",
+  "releaseSigning": "NOT_RUN",
+  "run": 46297859716,
+  "job": 141455899202,
+  "artifact": 15325135833,
+  "packageAssertion": "com.seedsbits.game",
+  "artifactChannelAssertion": "rustore",
+  "pinnedReviewSdk": "10.5.2",
+  "developmentBridgeInjectionAbsent": true,
+  "historicalPublicCertificateFingerprint": "ca2f9ae57a84bba5cc5b844aee65515a88bfde83fe3b5a85ae4d189b6cf8bfe1",
+  "publicCertificateChecked": "store/seeds-release-certificate.pem via openssl x509 SHA256",
+  "consoleComparison": "NOT_VERIFIED_NO_AUTHORIZED_SESSION",
+  "newProductionApkSignature": "NOT_VERIFIED_UNSIGNED_BUILD_ONLY",
+  "runtimeSource": "204145f4956d9f56b508eec05dae75db1cec103e",
+  "errorClassification": "instanceof pinned SDK exception types, independent of R8 names",
+  "configurationSnapshot": "serialized on Android UI thread after queued launch"
+}
