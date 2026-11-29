@@ -20,10 +20,18 @@ async function run(label){
  assert(target,'game debug WebView');const ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});let seq=0;const pending=new Map();
  ws.onmessage=({data})=>{const m=JSON.parse(data);pending.get(m.id)?.(m);};
  async function evaluate(expression){const id=++seq;return await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP deadline'));},15000);pending.set(id,m=>{clearTimeout(timer);pending.delete(id);if(m.error||m.result.exceptionDetails)reject(Error(JSON.stringify(m)));else resolve(m.result.result.value);});ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,returnByValue:true,awaitPromise:true}}));});}
+ async function until(expression){
+  for(let i=0;i<100;i++){if(await evaluate(expression))return;await wait(150);}throw Error('game precondition: '+expression);
+ }
  try{
-  for(let i=0;i<80;i++){if(await evaluate("document.querySelector('#resume') && !document.querySelector('#app').inert && !document.querySelector('#app').classList.contains('locale-pending')"))break;await wait(200);}
-  await evaluate("document.querySelector('#resume').click()");await wait(400);
+  // A constructed #resume is not proof that boot opened its protected menu.
+  await until("document.querySelector('#dialog')?.open && !document.querySelector('#app').inert && !document.documentElement.classList.contains('locale-pending')");
+  const before=await evaluate("window.Capacitor.Plugins.Preferences.get({key:'seeds-bits.progress.v2'}).then(r=>JSON.parse(r.value))");
+  assert(before.meta.engagement.sessions>=2 && before.meta.engagement.activeMs>=600000,'eligible fixture must have completed boot');
+  await evaluate("document.querySelector('#resume').click()");
+  await until("!document.querySelector('#dialog').open && document.querySelector('#remaining').textContent==='2'");
   await evaluate("document.querySelector('#board [data-index=\"0\"]').click()");await evaluate("document.querySelector('#board [data-index=\"1\"]').click()");
+  await until("document.querySelector('#remaining').textContent==='0'");
   let status,logs;
   for(let i=0;i<100;i++){logs=adb('logcat','-d','-s','SeedsReview:I','*:S');status=/result=([a-z_]+)/.exec(logs)?.[1];if(status)break;await wait(200);}
   assert(status,'real SDK preparation did not reach a bounded result');assert.notEqual(status,'ready','Unpublished preview must not be treated as a reviewed app');
@@ -33,6 +41,14 @@ async function run(label){
   await evaluate("document.querySelector('#result-home').click()");assert.equal(await evaluate("document.querySelector('#dialog').open"),true);
   const c={label,status,launchAttempts:0,preparedBackoffSaved:true,inputRestored:true,gameProgressPreserved:true,classes:[...logs.matchAll(/error_class=([A-Za-z0-9_$]+)/g)].map(m=>m[1])};
   report.cases.push(c);fs.writeFileSync(out+`/review51-${label}-logcat.txt`,logs);fs.writeFileSync(out+`/review51-${label}.png`,execFileSync('adb',['exec-out','screencap','-p']));checkpoint();
+ }catch(error){
+  try{
+   const state=await evaluate(`(async()=>({remaining:document.querySelector('#remaining')?.textContent,dialog:document.querySelector('#dialog')?.open,inert:document.querySelector('#app')?.inert,hidden:document.hidden,focus:document.hasFocus(),persistence:document.querySelector('.game')?.dataset.persistence,configuration:await window.Capacitor.Plugins.SeedsEngagement.configuration(),saved:JSON.parse((await window.Capacitor.Plugins.Preferences.get({key:'seeds-bits.progress.v2'})).value)}))()`);
+   fs.writeFileSync(out+`/review51-${label}-failure.json`,JSON.stringify({error:String(error),state},null,2));
+   fs.writeFileSync(out+`/review51-${label}-failure.png`,execFileSync('adb',['exec-out','screencap','-p']));
+   fs.writeFileSync(out+`/review51-${label}-failure-logcat.txt`,adb('logcat','-d','-t','600'));
+  }catch(diagnostic){report.diagnosticError=String(diagnostic);}
+  throw error;
  }finally{ws.close();adb('shell','am','force-stop',app);adb('uninstall',app);}
 }
 try{
