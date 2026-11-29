@@ -7,6 +7,7 @@ root=Path('/tmp/seeds-native-regression061');root.mkdir(exist_ok=True)
 Path('test-results/regression-061').mkdir(parents=True,exist_ok=True)
 def put(path,body):
  p=root/'src'/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(body)
+put('com/seedsbits/game/preview/SeedsEngagementPlugin.java','package com.seedsbits.game.preview;public class SeedsEngagementPlugin{static boolean externalWindow;}')
 for a in ['NonNull','Nullable']:
  put(f'androidx/annotation/{a}.java',f'package androidx.annotation; public @interface {a} {{}}')
 put('android/content/SharedPreferences.java','''package android.content; import java.util.*; public class SharedPreferences { public Map<String,Object> data=new HashMap<>(),durable=new HashMap<>();public Map<String,Object> getAll(){return data;} public boolean fail=false; public boolean contains(String k){return data.containsKey(k);}public String getString(String k,String d){return (String)data.getOrDefault(k,d);}public long getLong(String k,long d){return ((Number)data.getOrDefault(k,d)).longValue();} public Editor edit(){return new Editor();} public class Editor {Map<String,Object> pending=new HashMap<>();Set<String>removed=new HashSet<>();public Editor putString(String k,String v){pending.put(k,v);return this;}public Editor putLong(String k,long v){pending.put(k,v);return this;}public Editor remove(String k){removed.add(k);return this;}public Editor clear(){removed.addAll(data.keySet());return this;}public boolean commit(){for(String k:removed)data.remove(k);data.putAll(pending);if(fail)return false;durable.clear();durable.putAll(data);return true;}public void apply(){commit();}}}''')
@@ -296,6 +297,10 @@ public class AuditHarness {
    "preview".equals(installation.result.get("build_channel")) && "es-MX".equals(((org.json.JSONArray)installation.result.get("locales")).optString(0)),
    "forwarded file preserves only the artifact channel");
   p.activity.packages.source.initiating="com.nashstore";
+  SeedsEngagementPlugin.externalWindow=true;
+  PluginCall reviewBlocked=request("interstitial");p.show(reviewBlocked);
+  check("RV51_review_blocks_native_ad","unavailable".equals(reviewBlocked.result.get("status")),"no ad opportunity/cooldown change");
+  SeedsEngagementPlugin.externalWindow=false;
   p.activity.packages.info.lastUpdateTime++;
   var cached=SeedsInstallStore.class.getDeclaredField("captured");
   cached.setAccessible(true);
@@ -308,7 +313,7 @@ public class AuditHarness {
  }
 }''')
 files=[str(x)for x in (root/'src').rglob('*.java')]
-c=subprocess.run(['javac','-d',str(root/'classes'),*files],capture_output=True,text=True)
+c=subprocess.run([*(['javac'] if shutil.which('javac') else ['java','-m','jdk.compiler/com.sun.tools.javac.Main']),'-d',str(root/'classes'),*files],capture_output=True,text=True)
 if c.returncode:print(c.stderr);raise SystemExit(c.returncode)
 r=subprocess.run(['java','-cp',str(root/'classes'),'com.seedsbits.game.preview.AuditHarness'],capture_output=True,text=True)
 if r.returncode:print(r.stderr);raise SystemExit(r.returncode)

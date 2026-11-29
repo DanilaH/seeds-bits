@@ -1439,6 +1439,29 @@
       },
       "nextAction": "One physical phone/novice playtest and owner feel gate; keep IMPLEMENTED_UNVERIFIED until human acceptance. Automated exact-source acceptance and signed12113 complete; no new runtime work or publication.",
       "kitImpact": "REUSE; no shared runtime/source inventory change"
+    },
+    {
+      "id": "seeds-review51-20261129",
+      "sourceFeatureIds": [],
+      "scope": "Owner51 RV01-03: RuStore preparation/launch budget, lifecycle recovery, real SDK negative checks and honest diagnostics",
+      "status": "IN_PROGRESS",
+      "code": [
+        "src/engagement.ts",
+        "src/main.ts",
+        "src/progress.ts",
+        "native/android/SeedsEngagementPlugin.java",
+        "native/android/SeedsMonetizationPlugin.java"
+      ],
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/40",
+      "evidence": {
+        "ownerDecision": "https://github.com/DanilaH/seeds-bits/issues/51",
+        "report": "../research/review51-2026-11-29/README.md",
+        "phone": "UNKNOWN",
+        "realPublishedForm": "UNKNOWN",
+        "consoleComparison": "PENDING_OWNER_REGISTERED_PACKAGE_CERTIFICATE"
+      },
+      "nextAction": "Finish source-matched project CI, actual SDK negative scenarios and signed12114; then owner-authorized post-publication form gate. No publication by agent.",
+      "kitImpact": "CANDIDATE; lifecycle/fault harness only, no shared runtime change"
     }
   ]
 }

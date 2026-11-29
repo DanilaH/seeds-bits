@@ -163,7 +163,7 @@ jobs:
     env:
       VITE_SEEDS_FIRST_SESSION: "1"
       VITE_SEEDS_QA_PROFILE: baseline
-      GITHUB_RUN_NUMBER_PREVIEW: ${{ github.ref_name == 'feat/quiet-table-20261126' && '1013' || github.ref_name == 'feat/core-feel-pilot-20261125' && '997' || '994' }}
+      GITHUB_RUN_NUMBER_PREVIEW: ${{ github.ref_name == 'feat/quiet-table-20261126' && '1014' || github.ref_name == 'feat/core-feel-pilot-20261125' && '997' || '994' }}
       SEEDS_MAVEN_CENTRAL_MIRROR: google
       SEEDS_BUILD_FLAVOR: preview
       ADS_MODE: test
@@ -333,9 +333,14 @@ jobs:
           adb shell input keyevent 82
           if [[ "$SEEDS_ANDROID_TEST_MODE" == demo ]]; then
             node scripts/markets/check-emulator-network.mjs
+            mkdir -p test-results/markets-android
+            curl -fsSL --retry 2 --max-time 120 https://www.rustore.ru/download -o "$RUNNER_TEMP/RuStore.apk"
+            sha256sum "$RUNNER_TEMP/RuStore.apk" > test-results/markets-android/review51-store.sha256
+            SEEDS_REVIEW_STORE_APK="$RUNNER_TEMP/RuStore.apk" node scripts/review-negative-android.mjs "$RUNNER_TEMP/new-ci.apk"
             SEEDS_BANNER_ONLINE=1 node scripts/markets/android.mjs "$RUNNER_TEMP/new-ci.apk"
             exit
           fi
+          node scripts/review-negative-android.mjs "$RUNNER_TEMP/new-ci.apk"
           adb shell svc wifi disable
           adb shell svc data disable
           adb shell iptables -I OUTPUT '!' -o lo -j REJECT

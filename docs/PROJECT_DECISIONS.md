@@ -1,5 +1,9 @@
 # Семечки — project decisions
 
+## 29 November — owner package51
+
+[№51](https://github.com/DanilaH/seeds-bits/issues/51), explicitly assigned by owner: preserve2sessions/10active minutes/result/max2launches/30days; distinguish persisted24h preparation backoff from launch budget, durable launch reservation, callback/lifecycle recovery, channel guard and honest diagnostics. Existing UI/rules/ads policy/saves remain. [Contract and release gates](research/review51-2026-11-29/README.md). One signed preview12114; no publication/merge.
+
 ## 28 November — owner package50, final tutorial
 
 [№50](https://github.com/DanilaH/seeds-bits/issues/50) approves the real book-v1-1 contextual entry for the production candidate, superseding the20November preview-only flag decision. The default product route is ON; explicit0 remains legacy QA only and release configuration rejects it. Stored/uncertain profiles keep their former protected entry. The six-step Learn course is voluntary, uses the common board/HUD/tools/status/Core Feel and restores the real game/menu without rewards. Preserve12112/№45–49 and all six paused experiments; no publication or release signing. [Scenarios/verification limits](research/tutorial-final-2026-11-28/README.md).

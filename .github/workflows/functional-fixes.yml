@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 25
     env:
       SEEDS_BUILD_FLAVOR: release
+      SEEDS_ARTIFACT_CHANNEL: rustore
       VITE_SEEDS_FIRST_SESSION: "1"
       VITE_SEEDS_QA_PROFILE: ""
       SEEDS_MAVEN_CENTRAL_MIRROR: google
@@ -57,6 +58,8 @@ jobs:
           import xml.etree.ElementTree as ET
           from pathlib import Path
           values={e.attrib['name']:e.text or '' for e in ET.parse('android/app/src/main/res/values/seeds-services.xml').getroot()}
+          assert values['artifact_channel']=='rustore'
+          assert 'ru.rustore.sdk:review:10.5.2' in Path('android/app/build.gradle').read_text()
           assert values['analytics_channel']=='release' and values['ads_test_mode']=='false'
           assert values['appmetrica_api_key']
           assert len({values[k] for k in ['yandex_banner_id','yandex_interstitial_id','yandex_rewarded_id']})==3

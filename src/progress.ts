@@ -232,6 +232,9 @@ export function readProgress(
           onRecovery();
         }
       }
+      if (m.engagement?.lastReviewPrepareAt !== undefined &&
+          (!Number.isSafeInteger(m.engagement.lastReviewPrepareAt) || m.engagement.lastReviewPrepareAt < 0))
+        delete m.engagement.lastReviewPrepareAt;
       if (m.flags !== undefined)
         m.flags = Array.isArray(m.flags)
           ? m.flags.filter((v: unknown) => typeof v === "string").slice(0, 30)
@@ -313,6 +316,7 @@ export type Meta = AnalyticsJournal & {
     sessions: number;
     reviewAttempts: number;
     lastReviewAt?: number;
+    lastReviewPrepareAt?: number;
     reviewDone?: boolean;
   };
   since: string;

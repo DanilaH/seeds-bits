@@ -1,3 +1,7 @@
+# №51 · review hardening · 29 ноября2026
+
+В работе поверх021dcf0/12113: отдельная24hпауза подготовки, бюджет только перед launch, durable reservation, fail-open по native lifecycle/focus и SDK diagnostics. [Контракт и release gates](research/review51-2026-11-29/README.md). Полный CI/подписанный12114 ожидаются; публикации нет.
+
 # №50 · автоматическая приёмка12113 · 28 ноября2026
 
 Исполняемый исходник2790588 поверх12112/4ce4cd4: настоящая первая задача по умолчанию и в production candidate; общий игровой экран и устойчивые пояснения; добровольный шестишаговый Learn. Все шесть запусков CI проекта SUCCESS:195unit/844E2E/71production-tutorial,420сравнений с0pxразницы, прежняя45/47/48/49регрессия и полные offline/demo Android. Demo прошёл второй попыткой на том же APK; первоначальный SDK dismissal timeout сохранён.

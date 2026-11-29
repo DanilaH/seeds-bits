@@ -35,3 +35,7 @@ In-game reminder switches/time/result CTA are removed by owner instruction. Inex
 ## Owner package50 — 28 November
 
 The real book-v1-1 contextual entry is now the default product/production candidate route, superseding the historical preview-only decision. Explicit FIRST_SESSION=0 is retired short-course QA only; release configuration rejects it. Existing/uncertain profiles retain protected recovery/menu and saved boards. The voluntary six-step Learn course shares the ordinary renderer, HUD/status/tool slots and Core Feel; it never pays game rewards. Preserve all12112 fixes. See [FT01–03 evidence boundaries](docs/research/tutorial-final-2026-11-28/README.md). Deliver one signed preview12113 through this project's CI, no publication or merge.
+
+## Owner package51 — 29 November
+
+Preserve review eligibility; persist preparation backoff separately from durable launch reservations. Never spend attempts on proved prelaunch failures, infer a rating from completion, or resume behind a still open external window. Source/gates: [review51](docs/research/review51-2026-11-29/README.md). One signed12114, project CI, no UI/economy/ad policy changes or publication.

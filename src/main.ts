@@ -38,6 +38,9 @@ import {
   engagementBridge,
   experience,
   reviewEligible,
+  reviewPrepareEligible,
+  prepareStoreReview,
+  launchStoreReview,
   requestNotificationPermission,
 } from "./engagement";
 import {
@@ -227,6 +230,7 @@ let selectedVolume = 0,
 let rewardSeenDuringBoot = false;
 let bootComplete = false,
   reviewPreparing = false;
+let reviewAvailable = false;
 let engagementAvailable = false,
   engagementActive = false,
   notificationGranted = false,
@@ -4015,6 +4019,7 @@ async function boot() {
     }).catch(()=>{});
     const readConfiguration = optionalSingleFlight("notification-configuration", () => engagementBridge!.configuration().then(config=>{
       engagementAvailable=config.available;notificationGranted=config.granted;
+      reviewAvailable=config.reviewAvailable ?? Boolean(import.meta.env.DEV && window.__SEEDS_ENGAGEMENT_TEST__);
       pendingDailyOpen ||= Boolean(config.entry);
       updateEngagementCopy();void openDailyNotification();
       return config;
@@ -5042,98 +5047,80 @@ async function tryResultEngagement() {
   }
   await tryReview();
 }
+function reviewSafe(completedSession = session) {
+  return reviewAvailable && engagementAvailable && engagementBridge && session === completedSession &&
+    !busy && !paused && !dialog.open && !hintOffer.open && !occupied(board()) && lesson < 0 &&
+    !saveFailed && !storageConflict && !futureSave && !moveSavePending &&
+    resultAwaitingSave !== session && !rewardScene && !jarMilestone && !adActive && !rewardRequest &&
+    !notificationRequestPending && !engagementActive && performance.now()-lastExternalAt>=30000;
+}
+const reviewDiagnostics = new WeakMap<Session,string>();
 async function tryReview() {
-  if (
-    reviewPreparing ||
-    !engagementAvailable ||
-    !engagementBridge ||
-    busy ||
-    paused ||
-    dialog.open ||
-    hintOffer.open ||
-    occupied(board()) ||
-    lesson >= 0 ||
-    saveFailed ||
-    storageConflict ||
-    futureSave ||
-    performance.now() - lastExternalAt < 30000 ||
-    !reviewEligible(progress)
-  )
-    return;
-  // Give the first daily result to notifications without a second native dialog.
-  if (
-    settings.reminders &&
-    !metadata(progress).flags?.includes("reminder_permission_requested") &&
-    !notificationGranted
-  )
-    return;
-  const e = experience(progress);
-  e.reviewAttempts++;
-  e.lastReviewAt = Date.now();
-  const completedSession = session;
-  await save();
-  if (
-    saveFailed ||
-    storageConflict ||
-    futureSave ||
-    session !== completedSession ||
-    dialog.open ||
-    occupied(board()) ||
-    paused
-  )
-    return;
-  track("review_request");
+  if (reviewPreparing || !engagementBridge) return;
+  const reason = !reviewAvailable ? "unsupported_channel" : !reviewEligible(progress) ? "policy" :
+    !reviewPrepareEligible(progress) ? "prepare_backoff" : !reviewSafe() ? "unsafe_state" : "eligible";
+  if(reviewDiagnostics.get(session)!==reason) {
+    reviewDiagnostics.set(session,reason);track("review_eligibility",{status:reason});
+  }
+  if(reason!=="eligible")return;
+  if (settings.reminders && !metadata(progress).flags?.includes("reminder_permission_requested") && !notificationGranted) return;
+  // Lock before any write/await, including the saved preparation backoff.
   reviewPreparing = true;
-  skipNextInterstitial = true;
+  const completedSession = session;
   try {
-    const preparation = engagementBridge.prepareReview
-      ? await engagementBridge.prepareReview()
-      : { status: "ready" };
+    experience(progress).lastReviewPrepareAt = Date.now();
+    await save();
+    if (!reviewSafe(completedSession)) return;
+    const preparation = await prepareStoreReview(engagementBridge!);
+    track("review_prepare", {status:preparation.status});
     if (preparation.status !== "ready") {
-      if (preparation.status === "exists")
-        experience(progress).reviewDone = true;
-      track("review_flow", { status: preparation.status });
+      if (preparation.status === "exists") experience(progress).reviewDone = true;
+      track("review_flow", {stage:"prepare",status:preparation.status});
       await save();
       return;
     }
-  } catch {
-    track("review_flow", { status: "prepare_error" });
-    return;
-  } finally {
-    reviewPreparing = false;
-  }
-  // Preparing the store form does not freeze input. A user who continued playing is left alone.
-  if (
-    session !== completedSession ||
-    occupied(board()) ||
-    dialog.open ||
-    paused ||
-    busy ||
-    adActive ||
-    rewardRequest ||
-    saveFailed ||
-    storageConflict ||
-    futureSave ||
-    performance.now() - lastExternalAt < 30000
-  )
-    return;
-  engagementActive = true;
-  skipNextInterstitial = true;
-  lastExternalAt = performance.now();
-  syncPauseState();
-  try {
-    const result = await engagementBridge.review();
-    if (result.status === "exists") experience(progress).reviewDone = true;
-    track("review_flow", { status: result.status });
+    if (!reviewSafe(completedSession) || !reviewEligible(progress)) {
+      track("review_flow", {stage:"prepare",status:"cancelled_before_launch"});
+      return;
+    }
+    const e = experience(progress), previousAt = e.lastReviewAt, previousAttempts = e.reviewAttempts;
+    // Durable reservation precedes the native call. A process death after ACK is
+    // ambiguous, so boot retains the reservation and never silently retries it.
+    e.reviewAttempts++; e.lastReviewAt = Date.now();
     await save();
-  } catch {
-    track("review_flow", { status: "bridge_error" });
-  } finally {
-    engagementActive = false;
+    if (!reviewSafe(completedSession)) {
+      // We know launch was never called. Restore only this reservation; old
+      // counters/lastReviewAt/reviewDone and unrelated progress remain intact.
+      e.reviewAttempts=previousAttempts;
+      if(previousAt===undefined)delete e.lastReviewAt; else e.lastReviewAt=previousAt;
+      await save();
+      track("review_flow", {stage:"launch",status:"cancelled_before_launch"});
+      return;
+    }
+    engagementActive = true;
+    skipNextInterstitial = true;
     lastExternalAt = performance.now();
     syncPauseState();
-  }
+    track("review_request", {stage:"launch"});
+    try {
+      const result = await launchStoreReview(engagementBridge!,preparation.token);
+      if (result.status === "exists") experience(progress).reviewDone = true;
+      if (result.launched === false) {
+        e.reviewAttempts=previousAttempts;
+        if(previousAt===undefined)delete e.lastReviewAt; else e.lastReviewAt=previousAt;
+      }
+      // 'finished' means callback completion only; no rating/submission inference.
+      track("review_flow", {stage:"launch",status:result.status});
+      await save();
+    } finally {
+      engagementActive = false;
+      lastExternalAt = performance.now();
+      syncPauseState();
+    }
+  } catch { track("review_flow", {status:"bridge_error"}); }
+  finally { reviewPreparing = false; }
 }
+
 setInterval(() => {
   const now = performance.now(),
     delta = Math.min(5000, Math.max(0, now - activeTick));

@@ -8,12 +8,15 @@ export type NotificationState = {
   granted: boolean;
   available: boolean;
   entry?: boolean;
+  reviewAvailable?: boolean;
 };
+export type ReviewReply = {status: string; token?: string; safeToResume?: boolean; active?: boolean; launched?: boolean};
 export interface EngagementBridge {
   configuration(): Promise<NotificationState>;
   requestNotifications(): Promise<NotificationState>;
-  review(): Promise<{ status: string }>;
-  prepareReview?(): Promise<{ status: string }>;
+  review(options?: {token?: string}): Promise<ReviewReply>;
+  prepareReview?(): Promise<ReviewReply>;
+  reviewState?(options?: {token?: string}): Promise<ReviewReply>;
   openNotificationSettings?(): Promise<void>;
   addListener(
     name: "dailyOpen",
@@ -69,4 +72,47 @@ export function reviewEligible(p: Progress, now = Date.now()) {
     e.reviewAttempts < 2 &&
     (e.lastReviewAt === undefined || now - e.lastReviewAt >= 30 * 86400000)
   );
+}
+
+/** Preparation has no external UI. Its deadline never retries the native call. */
+export async function prepareStoreReview(bridge: EngagementBridge, timeoutMs = 11000): Promise<ReviewReply> {
+  if (!bridge.prepareReview) return {status: "ready"}; // Historical controlled bridge fixtures.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([bridge.prepareReview(), new Promise<ReviewReply>(resolve => {
+      timer=setTimeout(()=>resolve({status:"prepare_timeout"}),timeoutMs);
+    })]);
+  } catch { return {status:"prepare_error"}; }
+  finally { clearTimeout(timer); }
+}
+/** A launch deadline alone cannot resume an app underneath an external window.
+ * Native state supplies the game-window/lifecycle evidence, even if the reply is lost.
+ * A missing state RPC stays blocked until that evidence is available or a cold boot.
+ */
+export async function launchStoreReview(bridge: EngagementBridge, token?: string, intervalMs = 500): Promise<ReviewReply> {
+  let settled=false;
+  let stateCall: Promise<ReviewReply | undefined> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return new Promise<ReviewReply>(resolve=>{
+    const finish=(reply: ReviewReply)=>{if(settled)return;settled=true;clearTimeout(timer);resolve(reply);};
+    void Promise.resolve().then(()=>bridge.review({token})).then(finish,()=>{
+      // A rejected transport is not proof that the external window closed.
+      if(!bridge.reviewState) finish({status:"bridge_error"});
+    });
+    const poll=async()=>{
+      if(settled || !bridge.reviewState)return;
+      // Bound a lost state callback too, without treating it as safe-to-resume.
+      stateCall ??= bridge.reviewState({token}).catch(()=>undefined).finally(()=>{stateCall=undefined;});
+      const state=await Promise.race([stateCall,
+        new Promise<undefined>(r=>setTimeout(r,intervalMs))]);
+      if(settled)return;
+      if(state?.safeToResume && !state.active)finish(state);
+      else timer=setTimeout(poll,intervalMs);
+    };
+    if(bridge.reviewState)timer=setTimeout(poll,intervalMs);
+  });
+}
+export function reviewPrepareEligible(p: Progress, now=Date.now()) {
+  const at=experience(p).lastReviewPrepareAt;
+  return at===undefined || now-at>=86400000;
 }

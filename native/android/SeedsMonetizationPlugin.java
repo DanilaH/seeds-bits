@@ -382,7 +382,7 @@ public class SeedsMonetizationPlugin extends Plugin {
     String kind = call.getString("kind", "");
     fullscreenShowCalls++; lastFullscreenKind=kind; lastFullscreenStatus="requested"; lastFullscreenReason="";
     if (!kind.equals("rewarded") && !kind.equals("interstitial")) { call.reject("Invalid format"); return; }
-    if (destroyed || !resumed || !getActivity().hasWindowFocus() || showing != null || !initialized || !enabled()) { lastFullscreenStatus="unavailable"; lastFullscreenReason="native_state"; call.resolve(new JSObject().put("status", "unavailable").put("reason", rewardedState().optString("reason","unavailable"))); return; }
+    if (destroyed || SeedsEngagementPlugin.externalWindow || !resumed || !getActivity().hasWindowFocus() || showing != null || !initialized || !enabled()) { lastFullscreenStatus="unavailable"; lastFullscreenReason="native_state"; call.resolve(new JSObject().put("status", "unavailable").put("reason", rewardedState().optString("reason","unavailable"))); return; }
     long since = System.currentTimeMillis() - prefs.getLong("last_fullscreen", System.currentTimeMillis());
     if (kind.equals("interstitial") && (since < INTERVAL || interstitial == null)) {
       lastFullscreenStatus="skipped"; lastFullscreenReason=since<INTERVAL?"cooldown":"not_loaded";
@@ -475,7 +475,7 @@ public class SeedsMonetizationPlugin extends Plugin {
     else if (showing == null && bannerPlacement != null) applyBanner(bannerPlacement);
   }
   private boolean canPlaceBanner() {
-    return initialized && !destroyed && enabled() && !fullscreenActive && resumed && getActivity().hasWindowFocus();
+    return initialized && !destroyed && enabled() && !fullscreenActive && !SeedsEngagementPlugin.externalWindow && resumed && getActivity().hasWindowFocus();
   }
   private void hideBanner(String reason) {
     bannerHiddenReason = reason;
