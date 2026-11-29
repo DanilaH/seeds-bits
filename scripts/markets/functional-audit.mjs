@@ -146,8 +146,15 @@ export async function verifyFunctionalAudit({adb,profiles,fixture,launch,stop,co
   adb('shell','svc','wifi','disable');adb('shell','svc','data','disable');
   adb('shell',"iptables -I OUTPUT '!' -o lo -j REJECT");adb('shell',"ip6tables -I OUTPUT '!' -o lo -j REJECT");
   let alarms='';for(let attempt=0;attempt<30;attempt++){alarms=adb('shell','dumpsys','alarm');if(alarms.includes('seeds.DAILY_REMINDER'))break;await new Promise(resolve=>setTimeout(resolve,500));}
-  assert(alarms.includes('seeds.DAILY_REMINDER'),'Reminder was not rescheduled after reboot');
+  // Passive evidence only: never launch the app or deliver a synthetic boot
+  // before checking whether Android's real boot receiver restored the alarm.
   report.rebootAlarm=alarms.split('\n').filter(line=>line.includes('seeds.DAILY_REMINDER')||line.includes('com.seedsbits.game.preview'));
+  if(!alarms.includes('seeds.DAILY_REMINDER')){
+   report.rebootDiagnostics={alarms};
+   try{report.rebootDiagnostics.settings=profiles().values[settings];report.rebootDiagnostics.packageState=adb('shell','dumpsys','package','com.seedsbits.game.preview');report.rebootDiagnostics.broadcasts=adb('shell','dumpsys','activity','broadcasts');}catch(error){report.rebootDiagnostics.unavailable=String(error);}
+   checkpoint();
+  }
+  assert(alarms.includes('seeds.DAILY_REMINDER'),'Reminder was not rescheduled after reboot');
   launch();ui=await connect();assert.equal(profiles().values[progress].done.length,beforeReboot.done.length);assert.equal(profiles().values[progress].meta.wallet,beforeReboot.meta.wallet);
   await ui.until('!document.hidden && document.hasFocus()');
   report.reboot={actualEmulatorReboot:true,kernelUptimeReset:true,retained:true,offline:true,foregroundAndFocus:true};ui.close();ui=undefined;
