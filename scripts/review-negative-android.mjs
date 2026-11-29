@@ -8,6 +8,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const report={source:process.env.GITHUB_SHA,sdk:'ru.rustore.sdk:review:10.5.2',package:app,physicalPhone:false,realForm:'NOT_TESTED_UNPUBLISHED_PREVIEW',cases:[]};
 const checkpoint=()=>fs.writeFileSync(out+'/review51-real-sdk.json',JSON.stringify(report,null,2));
 async function run(label){
+ adb('shell','svc','power','stayon','true');adb('shell','input','keyevent','KEYCODE_WAKEUP');adb('shell','wm','dismiss-keyguard');
  adb('install','-r',apk);adb('shell','am','force-stop',app);adb('shell','pm','clear',app);
  const p={version:3,active:'classic',sessions:{classic:{rules:1,current:{board:[5,5],moves:0,additions:0,scroll:0},history:[]}},done:[],seen:[],hints:{},meta:{version:2,wallet:0,since:'2026-11-01',completed:0,unassisted:0,attempts:{classic:{id:'review51-native',completed:false}},engagement:{sessions:2,activeMs:600000,reviewAttempts:0}}};
  const esc=v=>v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
@@ -24,6 +25,7 @@ async function run(label){
   for(let i=0;i<100;i++){if(await evaluate(expression))return;await wait(150);}throw Error('game precondition: '+expression);
  }
  try{
+  await until("!document.hidden && document.hasFocus()");
   // A constructed #resume is not proof that boot opened its protected menu.
   await until("document.querySelector('#dialog')?.open && !document.querySelector('#app').inert && !document.documentElement.classList.contains('locale-pending')");
   const before=await evaluate("window.Capacitor.Plugins.Preferences.get({key:'seeds-bits.progress.v2'}).then(r=>JSON.parse(r.value))");
