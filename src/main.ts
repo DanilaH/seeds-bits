@@ -5071,6 +5071,7 @@ async function tryReview() {
     experience(progress).lastReviewPrepareAt = Date.now();
     await save();
     if (!reviewSafe(completedSession)) return;
+    skipNextInterstitial = true; // Preserve the existing review-preparation/ad mutual exclusion.
     const preparation = await prepareStoreReview(engagementBridge!);
     track("review_prepare", {status:preparation.status});
     if (preparation.status !== "ready") {

@@ -185,10 +185,13 @@ test('RV02 hung launch stays paused while native external window is active, resu
   const w=window as any;w.reviewState={status:'launching',active:true,safeToResume:false};
   w.__SEEDS_ENGAGEMENT_TEST__.review=()=>new Promise(()=>{});w.__SEEDS_ENGAGEMENT_TEST__.reviewState=async()=>w.reviewState;
  });await page.locator('#resume').click();await remove(page);
- await expect.poll(()=>page.locator('#app').evaluate(e=>e.inert)).toBe(true);expect((await stored(page)).meta.engagement.reviewAttempts).toBe(1);
+ await expect.poll(()=>page.locator('#app').evaluate(e=>e.inert)).toBe(true);
+ await expect.poll(()=>page.evaluate(()=>(window as any).bannerStates?.at(-1))).toBe(false);expect((await stored(page)).meta.engagement.reviewAttempts).toBe(1);
  await page.waitForTimeout(1500);expect(await page.locator('#app').evaluate(e=>e.inert)).toBe(true);
  await page.evaluate(()=>(window as any).reviewState={status:'recovered_foreground',active:false,safeToResume:true,launched:true});
- await expect.poll(()=>page.locator('#app').evaluate(e=>e.inert)).toBe(false);await page.locator('#result-home').click();await expect(page.locator('#classic-mode')).toBeVisible();
+ await expect.poll(()=>page.locator('#app').evaluate(e=>e.inert)).toBe(false);
+ await expect.poll(()=>page.evaluate(()=>(window as any).bannerStates?.at(-1))).toBe(true);
+ await page.locator('#result-home').click();await expect(page.locator('#classic-mode')).toBeVisible();
  expect((await stored(page)).meta.engagement.reviewAttempts).toBe(1);
  expect(await page.evaluate(()=>(window as any).engagementCalls.some((e:any)=>e.name==='review_submitted'))).toBe(false);
 });

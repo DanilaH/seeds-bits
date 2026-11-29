@@ -157,6 +157,20 @@ jobs:
           name: menu-reward-feel-evidence
           path: test-results/
 
+  review-hardening:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: npx playwright test e2e/review51.spec.ts e2e/update110.spec.ts --grep 'RV0|review' --workers=2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: review51-browser-targeted, path: test-results/}
+
   preview:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -199,7 +213,7 @@ jobs:
         with: {name: first-session-preview-unsigned, path: test-results/first-session-apk/}
 
   android-regression:
-    needs: [preview, browser, visual-audit, menu-reward-feel]
+    needs: [preview, browser, visual-audit, menu-reward-feel, review-hardening]
     strategy:
       fail-fast: false
       matrix:
