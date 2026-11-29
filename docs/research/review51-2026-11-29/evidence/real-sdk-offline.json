@@ -1,0 +1,33 @@
+{
+  "source": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+  "sdk": "ru.rustore.sdk:review:10.5.2",
+  "package": "com.seedsbits.game.preview",
+  "apkSha256": "09ca2f69c21e7b5ebb684d4f99408d6c67986da02b8706c18f513c64cb5beb0a",
+  "signing": "temporary CI acceptance certificate; debuggable candidate",
+  "physicalPhone": false,
+  "realForm": "NOT_TESTED_UNPUBLISHED_PREVIEW",
+  "cases": [
+    {
+      "label": "without-store",
+      "status": "not_installed",
+      "launchAttempts": 0,
+      "preparedBackoffSaved": true,
+      "inputRestored": true,
+      "gameProgressPreserved": true,
+      "classes": [
+        "RuStoreNotInstalledException"
+      ]
+    }
+  ],
+  "apkVersion": [
+    "    versionCode=12114 minSdk=24 targetSdk=36",
+    "    versionName=1.1.2"
+  ],
+  "status": "PASS",
+  "runtimeSource": "204145f4956d9f56b508eec05dae75db1cec103e",
+  "run": 46297859699,
+  "attempt": 2,
+  "job": 141461480943,
+  "artifact": 15327185474,
+  "scope": "real SDK no-store negative and full offline job PASS"
+}

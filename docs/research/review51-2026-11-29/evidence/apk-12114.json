@@ -1,0 +1,23 @@
+{
+  "source": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+  "runtimeSource": "204145f4956d9f56b508eec05dae75db1cec103e",
+  "run": 46297859699,
+  "signJob": 141457140329,
+  "signedArtifact": 15324852008,
+  "unsignedArtifact": 15325230232,
+  "file": "seeds-preview-12114-portrait.apk",
+  "bytes": 6095851,
+  "sha256": "f17fac69bc5b94f99af95cd1d617ef097d6bd08222a8a316a2c4f7b9f068635b",
+  "package": "com.seedsbits.game.preview",
+  "versionName": "1.1.2",
+  "versionCode": 12114,
+  "certificateSha256": "ee910b7ef7ed79fe27f15c26f8b70324133ac77c87d137a09c492e7b2bb7de30",
+  "signatureVerifiedByCI": {
+    "v2": true,
+    "v3": true
+  },
+  "exactNonMetaInfPayloadEntries": 630,
+  "exactWebAssets": 23,
+  "releaseSigning": false,
+  "published": false
+}

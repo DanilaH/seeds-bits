@@ -1,6 +1,10 @@
-# №51 · review hardening · 29 ноября2026
+# №51 · безопасный RuStore review · preview 12114
 
-В работе поверх021dcf0/12113: отдельная24hпауза подготовки, бюджет только перед launch, durable reservation, fail-open по native lifecycle/focus и SDK diagnostics. [Контракт и release gates](research/review51-2026-11-29/README.md). Полный CI/подписанный12114 ожидаются; публикации нет.
+Реализовано поверх 021dcf0/12113. Runtime `204145f4956d9f56b508eec05dae75db1cec103e`, проверяемый source `e63c00fb2d456a99fa4e1da533c02b4d72477e34` (последний commit — только QA diagnostics). Разделены сохраняемая 24h-пауза подготовки и launch-budget; добавлены durable reservation/refund доказанного prelaunch отказа, callback/lifecycle/focus recovery и WebView reattach без повторного launch. Native state snapshot сериализован на UI-потоке; SDK ошибки классифицируются по типам, сохраняя статусы после R8. Review diagnostics проходят native AppMetrica allowlist, без регистрации оценки/показа.
+
+Один подписанный **1.1.2 /12114**, `com.seedsbits.game.preview`, SHA256 `f17fac69bc5b94f99af95cd1d617ef097d6bd08222a8a316a2c4f7b9f068635b`; прежний preview certificate, v2/v3 PASS, 630 payload entries/23 web assets сверены. Main CI: 201 unit +2 model, 15 additional browser, 860 E2E; targeted review18, controlled native28 и native ads/analytics68. Настоящий SDK: not_installed/unauthorized, обе попытки сохранены; demo/banner gate PASS. Полный offline gate PASS после повтора из-за потери ADB: actual reboot, 10 WebView reloads и 20 Classic force-stop; первые отказы сохранены в отчёте.
+
+[Полная поставка и точные evidence boundaries](research/review51-2026-11-29/DELIVERY-12114.md) · [Релизная приёмка](research/review51-2026-11-29/RELEASE_ACCEPTANCE.md). Production package/config проверены unsigned build; актуальное сравнение production certificate с RuStore Console OPEN (нет авторизованной сессии). Реальная опубликованная форма, physical phone, AppMetrica dashboard arrival и live audience UNKNOWN. Обычные условия 2 сессии/10 минут/после победы/2 launch attempts/30 дней, UI/баланс/ads policy и 6 paused experiments сохранены. PR40 draft, без merge/публикации. KIT IMPACT CANDIDATE; runtime kit/pins не менялись.
 
 # №50 · автоматическая приёмка12113 · 28 ноября2026
 
