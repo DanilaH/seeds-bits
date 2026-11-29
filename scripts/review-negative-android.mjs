@@ -39,8 +39,9 @@ async function run(label){
   assert(status,'real SDK preparation did not reach a bounded result');assert.notEqual(status,'ready','Unpublished preview must not be treated as a reviewed app');
   const snapshot=await evaluate("window.Capacitor.Plugins.Preferences.get({key:'seeds-bits.progress.v2'}).then(r=>JSON.parse(r.value))");
   assert.equal(snapshot.meta.engagement.reviewAttempts,0);assert.equal(snapshot.meta.engagement.lastReviewAt,undefined);assert(snapshot.meta.engagement.lastReviewPrepareAt);
+  assert.equal(snapshot.meta.completed,1);assert.deepEqual(snapshot.sessions.classic.current.board,[]);
   assert.equal(await evaluate("document.querySelector('#app').inert"),false);
-  await evaluate("document.querySelector('#result-home').click()");assert.equal(await evaluate("document.querySelector('#dialog').open"),true);
+  await evaluate("document.querySelector('#result-home').click()");await until("document.querySelector('#dialog').open");
   const c={label,status,launchAttempts:0,preparedBackoffSaved:true,inputRestored:true,gameProgressPreserved:true,classes:[...logs.matchAll(/error_class=([A-Za-z0-9_$]+)/g)].map(m=>m[1])};
   report.cases.push(c);fs.writeFileSync(out+`/review51-${label}-logcat.txt`,logs);fs.writeFileSync(out+`/review51-${label}.png`,execFileSync('adb',['exec-out','screencap','-p']));checkpoint();
  }catch(error){
