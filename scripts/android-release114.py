@@ -46,7 +46,7 @@ def tap(n):
 def cells():
     result={}
     for n in tree().iter('node'):
-        m=re.fullmatch(r'([1-9]), строка (\d+), столбец (\d+)',label(n))
+        m=re.fullmatch(r'([1-9]), (?:строка|row) (\d+), (?:столбец|column) (\d+)',label(n))
         if m:
             value,row,col=map(int,m.groups())
             result[(row-1)*9+col-1]=(value,n)
@@ -93,7 +93,7 @@ try:
         found=cells()
         if found:return found
         for n in tree().iter('node'):
-            if label(n).startswith('Продолжить') and n.get('clickable')=='true':
+            if label(n) in ('Resume Classic','Продолжить классику','Resume game','Продолжить игру') and n.get('clickable')=='true':
                 tap(n)
                 return None
     found=until(ready_board,'Resume previous game')
@@ -120,7 +120,7 @@ try:
     def won():
         p,s=prefs()
         session=p['sessions']['book-v1-1']
-        return p if not any(session['current']['board']) else None
+        return p if 'book-v1-1' in p['done'] and not any(session['current']['board']) else None
     p=until(won,'First win durable')
     shot('fresh-first-win')
     checks['firstWinDurable']=True

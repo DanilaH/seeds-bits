@@ -1,0 +1,79 @@
+name: RuStore 1.1.4 exact payload device recheck
+on:
+  push:
+    branches: [qa/rustore-114-device]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android-acceptance:
+    strategy:
+      fail-fast: false
+      matrix:
+        baseline: [rustore, nashstore]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - uses: android-actions/setup-android@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: seeds-114-store-unsigned
+          path: candidate
+          run-id: 47644814844
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: matrix.baseline == 'rustore'
+        with:
+          name: seeds-112-store-unsigned
+          path: baseline
+          run-id: 43691966244
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: matrix.baseline == 'nashstore'
+        with:
+          name: seeds-114-nash-rebuilt-baseline
+          path: baseline
+          run-id: 47644814844
+          github-token: ${{ github.token }}
+      - run: python3 -m pip install --user pillow
+      - name: Pin baseline and candidate, temporarily sign and run offline upgrade
+        env:
+          BASELINE: ${{ matrix.baseline }}
+        run: |
+          set -euo pipefail
+          old=$(find baseline -name app-release-unsigned.apk -type f)
+          new=$(find candidate -name app-release-unsigned.apk -type f)
+          if [[ "$BASELINE" == rustore ]]; then
+            echo "d15b88da4481779882397c16abfffa393e51a591f2986a8c843a7a089f203ee5  $old" | sha256sum -c -
+          fi
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          b=json.loads(next(Path('candidate').rglob('store-build.json')).read_text())
+          assert b['source']=='e85cb0d6bb2c748a8b32b04755b76e9a88f6b73c' and b['versionCode']==1104101
+          assert hashlib.sha256(next(Path('candidate').rglob('app-release-unsigned.apk')).read_bytes()).hexdigest()==b['unsignedSha256']=='52e907ec22728f2d513da897252bfbc50719a005904b0435466275974669bc2b'
+          PY
+          sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64' 'build-tools;36.0.0'
+          echo no | avdmanager create avd --force --name seeds_store_114 --package 'system-images;android-35;google_apis;x86_64'
+          bash scripts/ci-offline-emulator.sh seeds_store_114
+          adb root
+          adb wait-for-device
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          keytool -genkeypair -keystore /tmp/store114.p12 -storetype PKCS12 -storepass only-for-ci -keypass only-for-ci -alias smoke -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=CI Offline Store Acceptance' -noprompt
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$signer" sign --ks /tmp/store114.p12 --ks-key-alias smoke --ks-pass pass:only-for-ci --out /tmp/old.apk "$old"
+          "$signer" sign --ks /tmp/store114.p12 --ks-key-alias smoke --ks-pass pass:only-for-ci --out /tmp/new.apk "$new"
+          adb install /tmp/old.apk
+          SEEDS_UPGRADE_BASELINE_KIND="$BASELINE" python3 scripts/android-upgrade.py before
+          python3 scripts/android-release114.py /tmp/new.apk "$BASELINE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seeds-114-android-${{ matrix.baseline }}
+          path: |
+            test-results/release114/
+            test-results/emulator-upgrade/
+            test-results/offline-guard/
