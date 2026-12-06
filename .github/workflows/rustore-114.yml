@@ -1,0 +1,228 @@
+name: RuStore 1.1.4 production APK
+on:
+  push:
+    branches: [release/rustore-1.1.4]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rustore-114-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node scripts/build-content-v5.mjs
+      - run: node scripts/check-opening-revision.mjs
+      - run: npx vitest run --config scripts/regression-061/vitest.config.ts
+      # Hosted 24.04 already supplies Chrome's system libraries. Keep Playwright's
+      # matching Chromium and its startup validation; avoid an unrelated apt update.
+      - run: npx playwright install chromium
+      - run: npx playwright test --config scripts/regression-061/playwright.config.ts
+      - run: npm run test:e2e
+        if: ${{ !cancelled() }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-checks
+          path: test-results/
+      - run: npm run build && npm run build:yandex
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seeds-bits-web
+          path: dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seeds-bits-yandex-draft
+          path: dist-yandex/
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      SEEDS_BUILD_FLAVOR: release
+      SEEDS_ARTIFACT_CHANNEL: rustore
+      VITE_SEEDS_FIRST_SESSION: "1"
+      VITE_SEEDS_QA_PROFILE: ""
+      SEEDS_MAVEN_CENTRAL_MIRROR: google
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - uses: android-actions/setup-android@v4
+      - run: npm ci --no-audit --no-fund
+      - run: python3 scripts/regression-061/native-harness.py && python3 scripts/review-native-harness.py && python3 scripts/feedback-native-harness.py && python3 scripts/capacitor-bridge-harness.py
+      - run: npm run setup:android
+      - name: Validate real live production configuration
+        env:
+          APPMETRICA_API_KEY: ${{ secrets.APPMETRICA_API_KEY || vars.APPMETRICA_API_KEY }}
+          YANDEX_BANNER_AD_UNIT_ID: ${{ secrets.YANDEX_BANNER_AD_UNIT_ID || vars.YANDEX_BANNER_AD_UNIT_ID }}
+          YANDEX_INTERSTITIAL_AD_UNIT_ID: ${{ secrets.YANDEX_INTERSTITIAL_AD_UNIT_ID || vars.YANDEX_INTERSTITIAL_AD_UNIT_ID }}
+          YANDEX_REWARDED_AD_UNIT_ID: ${{ secrets.YANDEX_REWARDED_AD_UNIT_ID || vars.YANDEX_REWARDED_AD_UNIT_ID }}
+          ADS_MODE: live
+          REQUIRE_MOBILE_CONFIG: true
+        run: |
+          GITHUB_RUN_NUMBER=$((100 + GITHUB_RUN_NUMBER)) node scripts/configure-android.mjs
+          python3 - <<'PY'
+          import re, xml.etree.ElementTree as ET
+          from pathlib import Path
+          values={e.attrib['name']:e.text or '' for e in ET.parse('android/app/src/main/res/values/seeds-services.xml').getroot()}
+          gradle=Path('android/app/build.gradle').read_text()
+          assert values['artifact_channel']=='rustore' and values['analytics_channel']=='release' and values['ads_test_mode']=='false'
+          assert values['appmetrica_api_key']
+          assert len({values[k] for k in ['yandex_banner_id','yandex_interstitial_id','yandex_rewarded_id']})==3
+          assert 'applicationId "com.seedsbits.game"' in gradle and 'ru.rustore.sdk:review:10.5.2' in gradle
+          assert int(re.search(r'versionCode (\d+)',gradle)[1])>1103101
+          assert 'versionName "1.1.4"' in gradle and 'minifyEnabled true' in gradle and 'shrinkResources true' in gradle
+          print('PASS: live release configuration, package, channel, version, SDK; values withheld.')
+          PY
+      - name: Build optimized store payload
+        run: |
+          sdkmanager "build-tools;36.0.0"
+          chmod +x android/gradlew
+          cd android && ./gradlew -I ../scripts/gradle-maven-mirror.init.gradle assembleRelease
+      - name: Verify and record unsigned payload
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "$apk" >/dev/null
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" > /tmp/seeds-114-badging.txt
+          python3 - <<'PY'
+          import hashlib,json,os,re,zipfile
+          from pathlib import Path
+          apk=Path('android/app/build/outputs/apk/release/app-release-unsigned.apk')
+          gradle=Path('android/app/build.gradle').read_text()
+          code=int(re.search(r'versionCode (\d+)',gradle)[1])
+          badging=Path('/tmp/seeds-114-badging.txt').read_text()
+          assert f"package: name='com.seedsbits.game' versionCode='{code}' versionName='1.1.4'" in badging
+          assert 'application-debuggable' not in badging
+          with zipfile.ZipFile(apk) as z:
+            names=z.namelist()
+            js=b'\n'.join(z.read(n) for n in names if n.startswith('assets/public/') and n.endswith('.js'))
+            for token in [b'__SEEDS_ADS_TEST__',b'__SEEDS_ENGAGEMENT_TEST__',b'__SEEDS_FEEDBACK_TEST__']:
+              assert token not in js,token
+            assert any(n.startswith('assets/public/assets/seeds-foley-') and n.endswith('.ogg') for n in names)
+          out=Path('test-results');out.mkdir(exist_ok=True)
+          (out/'store-build.json').write_text(json.dumps({'source':os.environ['GITHUB_SHA'],'version':'1.1.4','versionCode':code,'package':'com.seedsbits.game','unsignedSha256':hashlib.sha256(apk.read_bytes()).hexdigest(),'artifactChannel':'rustore','analyticsChannel':'release','adsTestMode':False,'firstSession':True,'productionConfiguration':True,'releaseSigning':'NOT_RUN','published':False},indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seeds-114-store-unsigned
+          path: |
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
+            test-results/store-build.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seeds-114-native-evidence
+          path: |
+            test-results/regression-061/
+            test-results/review51/
+            test-results/feedback-native.json
+            test-results/capacitor-bridge.json
+      - uses: actions/upload-artifact@v4
+        with: {name: seeds-114-store-r8, path: android/app/build/outputs/mapping/release/}
+  nash-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      SEEDS_BUILD_FLAVOR: release
+      SEEDS_ARTIFACT_CHANNEL: nashstore
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 094bdd76bbbdf81fc9da98c2ca6b4dbde3a119e5}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - uses: android-actions/setup-android@v4
+      - run: npm ci --no-audit --no-fund
+      - run: npm run setup:android
+      - name: Rebuild the historical NashStore source (not claimed byte-identical)
+        env:
+          APPMETRICA_API_KEY: ${{ secrets.APPMETRICA_API_KEY || vars.APPMETRICA_API_KEY }}
+          YANDEX_BANNER_AD_UNIT_ID: ${{ secrets.YANDEX_BANNER_AD_UNIT_ID || vars.YANDEX_BANNER_AD_UNIT_ID }}
+          YANDEX_INTERSTITIAL_AD_UNIT_ID: ${{ secrets.YANDEX_INTERSTITIAL_AD_UNIT_ID || vars.YANDEX_INTERSTITIAL_AD_UNIT_ID }}
+          YANDEX_REWARDED_AD_UNIT_ID: ${{ secrets.YANDEX_REWARDED_AD_UNIT_ID || vars.YANDEX_REWARDED_AD_UNIT_ID }}
+          ADS_MODE: live
+          REQUIRE_MOBILE_CONFIG: true
+        run: |
+          GITHUB_RUN_NUMBER=101 node scripts/configure-android.mjs
+          grep -F 'versionCode 1103101' android/app/build.gradle
+          chmod +x android/gradlew
+          cd android && ./gradlew assembleRelease
+      - uses: actions/upload-artifact@v4
+        with: {name: seeds-114-nash-rebuilt-baseline, path: android/app/build/outputs/apk/release/app-release-unsigned.apk}
+  android-acceptance:
+    needs: [release, nash-baseline]
+    strategy:
+      fail-fast: false
+      matrix:
+        baseline: [rustore, nashstore]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - uses: android-actions/setup-android@v4
+      - uses: actions/download-artifact@v4
+        with: {name: seeds-114-store-unsigned, path: candidate}
+      - uses: actions/download-artifact@v4
+        if: matrix.baseline == 'rustore'
+        with:
+          name: seeds-112-store-unsigned
+          path: baseline
+          run-id: 43691966244
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: matrix.baseline == 'nashstore'
+        with: {name: seeds-114-nash-rebuilt-baseline, path: baseline}
+      - run: python3 -m pip install --user pillow
+      - name: Pin baseline and candidate, temporarily sign and run offline upgrade
+        env:
+          BASELINE: ${{ matrix.baseline }}
+        run: |
+          set -euo pipefail
+          old=$(find baseline -name app-release-unsigned.apk -type f)
+          new=$(find candidate -name app-release-unsigned.apk -type f)
+          if [[ "$BASELINE" == rustore ]]; then
+            echo "d15b88da4481779882397c16abfffa393e51a591f2986a8c843a7a089f203ee5  $old" | sha256sum -c -
+          fi
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          b=json.loads(next(Path('candidate').rglob('store-build.json')).read_text())
+          assert hashlib.sha256(next(Path('candidate').rglob('app-release-unsigned.apk')).read_bytes()).hexdigest()==b['unsignedSha256']
+          PY
+          sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64' 'build-tools;36.0.0'
+          echo no | avdmanager create avd --force --name seeds_store_114 --package 'system-images;android-35;google_apis;x86_64'
+          bash scripts/ci-offline-emulator.sh seeds_store_114
+          adb root
+          adb wait-for-device
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          keytool -genkeypair -keystore /tmp/store114.p12 -storetype PKCS12 -storepass only-for-ci -keypass only-for-ci -alias smoke -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=CI Offline Store Acceptance' -noprompt
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$signer" sign --ks /tmp/store114.p12 --ks-key-alias smoke --ks-pass pass:only-for-ci --out /tmp/old.apk "$old"
+          "$signer" sign --ks /tmp/store114.p12 --ks-key-alias smoke --ks-pass pass:only-for-ci --out /tmp/new.apk "$new"
+          adb install /tmp/old.apk
+          SEEDS_UPGRADE_BASELINE_KIND="$BASELINE" python3 scripts/android-upgrade.py before
+          python3 scripts/android-release114.py /tmp/new.apk "$BASELINE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seeds-114-android-${{ matrix.baseline }}
+          path: |
+            test-results/release114/
+            test-results/emulator-upgrade/
+            test-results/offline-guard/
