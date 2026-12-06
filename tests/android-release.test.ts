@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 const script = resolve("scripts/configure-android.mjs");
-function fixture(release = true, helpQa = false) {
+function fixture(release = true, helpQa = false, version = "1.1.2") {
   const root = mkdtempSync(join(tmpdir(), "seeds-release-"));
   mkdirSync(join(root, "android/app"), { recursive: true });
   const tar = spawnSync("tar", [
@@ -29,7 +29,8 @@ function fixture(release = true, helpQa = false) {
     readFileSync(file, "utf8").replace("com.getcapacitor.app", app),
   );
   cpSync("native", join(root, "native"), { recursive: true });
-  cpSync("package.json", join(root, "package.json"));
+  // Freeze the test input independently of the evolving application release.
+  writeFileSync(join(root, "package.json"), JSON.stringify({ ...JSON.parse(readFileSync("package.json", "utf8")), version }));
   mkdirSync(join(root,"src/i18n"),{recursive:true});
   cpSync("src/distribution-channels.json",join(root,"src/distribution-channels.json"));
   cpSync("src/i18n/launch-copy.json",join(root,"src/i18n/launch-copy.json"));
@@ -60,6 +61,7 @@ test("store configuration keeps live IDs, correct namespace and branding and is 
     }
     const read = (p: string) => readFileSync(join(root, p), "utf8");
     expect(read("android/app/build.gradle")).toContain("versionCode 1102007");
+    expect(read("android/app/build.gradle")).toContain('versionName "1.1.2"');
     const gradle = read("android/app/build.gradle");
     expect(gradle).toContain("minifyEnabled true");
     expect(gradle).toContain("ru.rustore.sdk:review:10.5.2");
@@ -159,4 +161,16 @@ test("assistance QA has its own namespace and no analytics key", () => {
     expect(xml).toContain('name="appmetrica_api_key" translatable="false"></string>');
     expect(xml).toContain('name="ads_test_mode">true');
   } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+// Independent release example: a later product version must not inherit the old code.
+test("release 1.1.4 uses monotonic version code and the supplied version name", () => {
+  const root = fixture(true, false, "1.1.4");
+  try {
+    const result = spawnSync("node", [script], {cwd: root, env, encoding: "utf8"});
+    expect(result.status, result.stderr).toBe(0);
+    const gradle = readFileSync(join(root, "android/app/build.gradle"), "utf8");
+    expect(gradle).toContain("versionCode 1104007");
+    expect(gradle).toContain('versionName "1.1.4"');
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
