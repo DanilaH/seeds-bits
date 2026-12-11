@@ -1,0 +1,68 @@
+name: Issue 54 — Android Classic Add evidence
+on:
+  push:
+    branches: [feat/classic-add-funnel-54]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: classic-add54-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      SEEDS_MAVEN_CENTRAL_MIRROR: google
+      VITE_SEEDS_FIRST_SESSION: "1"
+      VITE_SEEDS_QA_PROFILE: baseline
+      SEEDS_BUILD_FLAVOR: preview
+      SEEDS_ARTIFACT_CHANNEL: rustore
+      ADS_MODE: test
+      APPMETRICA_API_KEY: ""
+      APPMETRICA_QA_API_KEY: ""
+      REQUIRE_MOBILE_CONFIG: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - uses: android-actions/setup-android@v4
+      - run: npm ci --no-audit --no-fund
+      - run: npm run setup:android
+      - run: node scripts/configure-android.mjs
+      - run: npm run sync:android
+      - run: chmod +x android/gradlew && cd android && ./gradlew -I ../scripts/gradle-maven-mirror.init.gradle assembleDebug
+      - name: Offline emulator acceptance
+        run: |
+          mkdir -p test-results/issue54-android
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/add54-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
+          echo no | avdmanager create avd --force --name add54 --package 'system-images;android-35;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd add54 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 -cores 2 > test-results/issue54-android/emulator.log 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 120); do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then cat test-results/issue54-android/emulator.log; exit 1; fi
+            if [ "$(timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          for attempt in $(seq 1 12); do
+            if [ "$(timeout 4 adb shell id -u 2>/dev/null | tr -d '\r')" = 0 ]; then break; fi
+            timeout 4 adb root || true
+            sleep 2
+          done
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell iptables -I OUTPUT '!' -o lo -j REJECT
+          adb shell ip6tables -I OUTPUT '!' -o lo -j REJECT
+          adb shell input keyevent 82
+          node scripts/issue54-android.mjs android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: classic-add54-android, path: test-results/issue54-android/}
