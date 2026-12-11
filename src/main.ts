@@ -4,6 +4,7 @@ import "./content-pilot.css";
 import { t, plural, choice, localName, word, activeLanguage, launchLanguages, languageNames, resolveLocale, useLanguage, staticCopy, type LanguageChoice } from "./i18n";
 import { WebAcquisition, activityDate, type InstallContext } from "./distribution";
 import type { EventData } from "./analytics";
+import { ClassicAddProofs, classicAttemptKind, nextClassicAddEpisode, type ClassicAddEpisode } from "./classic-add-analytics";
 import {firstSessionEnabled, firstGuideId as guideId, openingGoal, edgeCue, acrossGap, openingSelection, requiredRule, taskDate} from "./first-session";
 import {captureHelpFrame,presentHelpChange,presentHelpStep,clearHelpEffects,helpEffectEpoch} from "./help-presentation";
 import {installHelpLab,closeHelpLab} from "./help-lab-ui";
@@ -954,6 +955,8 @@ function availablePairs(values: readonly number[]) {
   return pairCache;
 }
 let moveSaveRevision = 0, moveSavePending = false, postSaveMessage = "";
+const classicAddProofs = new ClassicAddProofs();
+let classicAddObservationFrame = 0;
 let storageUnsupported = false;
 function message(text: string) {
   if (moveSavePending && !saveFailed) {
@@ -1082,11 +1085,12 @@ function save(state = progress, game = session) {
   // Layout may still be missing its native banner reserve during boot.
   if (bootComplete && enteredGame && lesson < 0 && !busy && !dialog.open) game.current.scroll = viewport.scrollTop;
   state.sessions[state.active] = game;
-  const committedEvents = [...(metadata(state).analytics ?? [])];
+  let committedEvents = [...(metadata(state).analytics ?? [])];
+  const addProofs = classicAddProofs.capture(committedEvents, metadata(state).attempts.classic?.id, state.sessions.classic);
   const savedJars = { ...jars(state) };
   const savedSeeds = savedJars.meter;
   const savedDaily = homeDailySnapshot(state);
-  const bundle = serializeProgress(state),
+  let bundle = serializeProgress(state),
     prefs = JSON.stringify(settings),
     patch = { ...settingsDirty };
   saveQueue = saveQueue
@@ -1094,6 +1098,15 @@ function save(state = progress, game = session) {
     .then(async () => {
       if (storageConflict || futureSave) return;
       try {
+        // Re-evaluate after preceding queued writes have settled. An Undo
+        // snapshot cannot certify an Add that never made it to storage.
+        const excludedAdds = classicAddProofs.excluded(addProofs);
+        if (excludedAdds.size) {
+          committedEvents = committedEvents.filter(e => !excludedAdds.has(e.id));
+          const clean = JSON.parse(bundle);
+          clean.meta.analytics = committedEvents;
+          bundle = JSON.stringify(clean);
+        }
         const version = JSON.parse(bundle).version;
         if (!preV5BackedUp && version >= 9) {
           const key = PROGRESS + ".pre-v5";
@@ -1121,6 +1134,11 @@ function save(state = progress, game = session) {
         if (resultAwaitingSave === game) resultAwaitingSave = undefined;
         if (pendingResult?.session === game) pendingResult.saved = true;
         lastStored = bundle;
+        classicAddProofs.acknowledge(addProofs, excludedAdds);
+        for (const id of excludedAdds) {
+          acknowledgeAnalytics(metadata(state), id);
+          if (state !== progress) acknowledgeAnalytics(metadata(progress), id);
+        }
         const jarViewChanged = !confirmedJars || confirmedJars.meter !== savedJars.meter ||
           confirmedJars.seeds !== savedJars.seeds || confirmedJars.wins !== savedJars.wins;
         confirmedJars = savedJars;
@@ -1192,6 +1210,7 @@ function persistMove() {
     if (!saveFailed) {
       message(postSaveMessage);
       if (pendingDailyOpen) void openDailyNotification();
+      scheduleClassicAddObservation();
     }
   });
 }
@@ -1908,11 +1927,88 @@ function durableEvent(
   data: Record<string, string | number | boolean> = {},
 ) {
   if (adsBridge || (webAcquisition && platform.webAnalyticsEnabled()))
-    enqueueAnalytics(metadata(progress), name, {
+    return enqueueAnalytics(metadata(progress), name, {
       ...localeContext(),
       cohort: metadata(progress).analyticsCohort ?? "legacy",
       ...data,
     });
+}
+/** First actual Classic entry, not the pre-created inactive Classic session.
+ * Only the strict clean-profile route initializes "pending"; upgrades with
+ * no provenance remain unknown even if their latest attempt looks unused.
+ */
+function markClassicEntry() {
+  if (lesson >= 0 || !enteredGame || progress.active !== "classic") return false;
+  const m = metadata(progress);
+  if (m.classicFirstAttempt !== "pending") return false;
+  m.classicFirstAttempt = hintAttempt(progress).id;
+  return true;
+}
+function classicAddData(episode: ClassicAddEpisode) {
+  const attempt = hintAttempt(progress);
+  return {
+    mode: "classic", task: "classic", attempt: attempt.id, episode: episode.id,
+    classic_attempt_kind: classicAttemptKind(metadata(progress).classicFirstAttempt, attempt.id),
+    difficulty: classicDifficulty(), add_ordinal: session.current.additions + 1,
+  };
+}
+/** Call on accepted board changes before their save, and on visible entry for
+ * a restored dead end. Render/reload alone cannot start another episode.
+ */
+function syncClassicAdd(source: "transition" | "resume", changedBoard = false) {
+  if (lesson >= 0 || progress.active !== "classic" || !enteredGame) return false;
+  let changed = markClassicEntry();
+  const attempt = hintAttempt(progress), values = session.current.board;
+  const count = occupied(values);
+  const eligible = count > 0 && values.length + count <= MAX_CELLS && !availablePairs(values).length;
+  const next = nextClassicAddEpisode(attempt.classicAdd, eligible, changedBoard);
+  if (next !== attempt.classicAdd) {
+    attempt.classicAdd = next;
+    changed = true;
+    if (next) durableEvent("classic_add_available", {...classicAddData(next), source, remaining: count});
+  }
+  return changed;
+}
+function classicAddScreenActive() {
+  return bootComplete && enteredGame && lesson < 0 && progress.active === "classic" &&
+    appForeground && !paused && !document.hidden && !busy && !switching &&
+    !saveFailed && !storageConflict && !futureSave && !readWarning &&
+    !adActive && !rewardRequest && !engagementActive &&
+    !dialog.open && !document.querySelector("dialog[open]") && !$("app").inert &&
+    (platform.native || document.hasFocus());
+}
+function visibleClassicAddAction(id: string) {
+  const el = $<HTMLButtonElement>(id), rect = el.getBoundingClientRect();
+  if (el.hidden || el.disabled || el.getAttribute("aria-disabled") === "true" ||
+      rect.width < 1 || rect.height < 1 || rect.left < 0 || rect.top < 0 ||
+      rect.right > innerWidth || rect.bottom > innerHeight) return false;
+  if (getComputedStyle(el).visibility !== "visible" || getComputedStyle(el).opacity === "0") return false;
+  return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+}
+function scheduleClassicAddObservation() {
+  if (classicAddObservationFrame || !classicAddScreenActive()) return;
+  const current = hintAttempt(progress).classicAdd;
+  if (current?.shown && metadata(progress).classicFirstAttempt !== "pending") return;
+  // Two frames allow the actual DOM/layout to paint; recheck foreground,
+  // modal state and hit testing after the paint rather than count a render.
+  classicAddObservationFrame = requestAnimationFrame(() => {
+    classicAddObservationFrame = requestAnimationFrame(() => {
+      classicAddObservationFrame = 0;
+      if (!classicAddScreenActive()) return;
+      let changed = syncClassicAdd("resume");
+      const episode = hintAttempt(progress).classicAdd;
+      if (episode && !episode.shown) {
+        const surface = !noMovesCard.hidden && visibleClassicAddAction("no-moves-primary") ? "card" :
+          $("add").classList.contains("ready") && visibleClassicAddAction("add") ? "footer" : undefined;
+        if (surface) {
+          episode.shown = true;
+          durableEvent("classic_add_prompt_shown", {...classicAddData(episode), variant: "existing", prompt_surface: surface});
+          changed = true;
+        }
+      }
+      if (changed) void save();
+    });
+  });
 }
 function trackOpen(reason: "restart" | "resume" | "switch") {
   track("game_open", {
@@ -1945,6 +2041,7 @@ function bannerEligible() {
     !document.querySelector("dialog[open]:not(#dialog)");
 }
 function updateBanner() {
+  scheduleClassicAddObservation();
   if (!bannerEligible()) {
     cancelAnimationFrame(bannerFrame);
     bannerFrame = 0;
@@ -2921,7 +3018,9 @@ async function choose(i: number) {
   if (lesson < 0) {
     session = commit(session, next, "pair", viewport.scrollTop);
     recordNotebookPlay(progress, progress.active);
+    markClassicEntry();
     markGameStarted();
+    syncClassicAdd("transition", true);
     if (firstEdge) progress.seen.push("edge-trace");
     if (result.path.kind === "reading" && notebookEdgeUnseen())
       progress.seen.push("reading");
@@ -3079,8 +3178,19 @@ function add() {
       lessonPhase = 1;
       message(t("ui.numbers-added-now-tap-undo"));
     } else {
+      syncClassicAdd("resume");
+      const episode = hintAttempt(progress).classicAdd;
+      const data = episode ? classicAddData(episode) : undefined;
       session = commit(session, next, "add", viewport.scrollTop);
       markGameStarted();
+      if (data) {
+        const event = durableEvent("classic_add_success", {
+          ...data, added: occupied(next) - occupied(values),
+          pairs_after: availablePairs(next).length,
+        });
+        if (event) classicAddProofs.stage(event, data.attempt, session.current.board);
+      }
+      syncClassicAdd("transition", true);
       void persistMove();
     }
     clearSelection();
@@ -3115,6 +3225,7 @@ function undoAction() {
   const previous = session.current;
   const restored = removedPairs.get(previous.board);
   session = undo(session);
+  syncClassicAdd("transition", true);
   clearSelection();
   render();
   const plan=currentPlan();
@@ -3398,12 +3509,15 @@ function closeMenu() {
   entryAdProtected = false;
   navigationTrail.length = 0;
   dialog.close();
+  const firstClassicEntry = markClassicEntry();
   render();
   viewport.scrollTop = session.current.scroll;
   playBoardEntrance();
   showSaveState();
   document.body.classList.remove("navigation-open");
   positionNoMoves();
+  if (firstClassicEntry) void save();
+  scheduleClassicAddObservation();
   platform.gameplay(!paused && occupied(board()) > 0);
   fieldActivity();
 }
@@ -4067,6 +4181,7 @@ async function boot() {
     .catch(() => {});
   void platform.listenBack(() => navigateBack(true)).catch(() => {});
   if (firstSessionEnabled && !hadStoredState && !hadSettings && !hadBackup && !readWarning && !warning && !saveFailed && !futureSave && !storageConflict && !pendingDailyOpen && !rewardSeenDuringBoot) {
+    metadata(progress).classicFirstAttempt = "pending";
     progress.seen.push(guideId);
     settings.tutorialDone = true;
     settingsDirty.tutorialDone = true;
@@ -4080,6 +4195,7 @@ async function boot() {
   } else if (!firstSessionEnabled && !settings.tutorialDone && !protectedContent && !readWarning && !warning && !saveFailed && !futureSave && !storageConflict) startLesson(true);
   else openMenu();
   bootComplete = true;
+  scheduleClassicAddObservation();
   await openDailyNotification();
   platform.ready();
   platform.gameplay(!paused && !dialog.open);

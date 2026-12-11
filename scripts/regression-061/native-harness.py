@@ -314,6 +314,14 @@ public class AuditHarness {
     falseClaimsRejected &= Boolean.FALSE.equals(falseClaim.result.get("accepted"));
   }
   check("RV51_no_rating_or_impression_claim",falseClaimsRejected && SeedsApplication.calls==4,"completion cannot register an inferred rating or impression");
+  SeedsApplication.calls=0;
+  boolean addEventsAccepted=true;
+  for(String name:new String[]{"classic_add_available","classic_add_prompt_shown","classic_add_success"}) {
+    PluginCall event=new PluginCall(new JSObject().put("name",name).put("data",new JSObject().put("event_id","issue54-"+name).put("attempt","classic-test").put("episode","episode-test")));
+    p.report(event);p.report(event);
+    addEventsAccepted &= Boolean.TRUE.equals(event.result.get("accepted"));
+  }
+  check("ADD54_native_dispatch",addEventsAccepted && SeedsApplication.calls==3,"three exact events pass actual native allowlist and deduplicate event IDs");
   p.activity.packages.info.lastUpdateTime++;
   var cached=SeedsInstallStore.class.getDeclaredField("captured");
   cached.setAccessible(true);
