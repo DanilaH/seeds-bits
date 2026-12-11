@@ -2,6 +2,7 @@ import { validContentId, legacyBookNumber, pilotBookId, dailyDay, dailyDone, rea
 import { freshHelp, readHelp, readHelpAttempt, type HelpProfile, type HelpAttempt } from "./help-contract";
 import { compactHintKey } from "./hint-key";
 import { readAnalytics, type AnalyticsJournal } from "./analytics";
+import { readClassicAddEpisode, type ClassicAddEpisode } from "./classic-add-analytics";
 import { packSession, unpackSession } from "./history-codec";
 import { jars, addSeeds, taskSeeds, migrateJars, type Jars } from "./jars";
 import { validDay } from "./calendar";
@@ -154,6 +155,10 @@ export function readProgress(
           throw new ProtectedEarnedProgress("Unreadable attempt identity");
         }
         const safe: Attempt = { id: a.id, completed: a.completed };
+        if (id === "classic") {
+          const episode = readClassicAddEpisode(a.classicAdd);
+          if (episode) safe.classicAdd = episode;
+        }
         if (typeof a.analyticsStarted === "boolean")
           safe.analyticsStarted = a.analyticsStarted;
         if (a.hintBonus !== undefined) {
@@ -240,6 +245,9 @@ export function readProgress(
           ? m.flags.filter((v: unknown) => typeof v === "string").slice(0, 30)
           : [];
       m.attempts = attempts;
+      // Optional telemetry has no authority over saved gameplay or earned rights.
+      if (typeof m.classicFirstAttempt !== "string" || !m.classicFirstAttempt.length || m.classicFirstAttempt.length > 100)
+        delete m.classicFirstAttempt;
       if (!["fresh-v2", "legacy"].includes(m.analyticsCohort))
         delete m.analyticsCohort;
       if (m.analytics !== undefined) m.analytics = readAnalytics(m.analytics);
@@ -299,6 +307,7 @@ export type Attempt = {
   id: string;
   completed: boolean;
   analyticsStarted?: boolean;
+  classicAdd?: ClassicAddEpisode;
   hintBonus?: number;
   hintKeys?: string[];
   hintChoices?: Record<string, [number, number]>;
@@ -307,6 +316,8 @@ export type Attempt = {
 export type Meta = AnalyticsJournal & {
   help?: HelpProfile;
   analyticsCohort?: "fresh-v2" | "legacy";
+  /** "pending" only for positively identified new installs; absent = unknown. */
+  classicFirstAttempt?: string;
   version: 2;
   wallet: number;
   daily?: DailyRun;
