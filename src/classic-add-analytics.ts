@@ -3,6 +3,7 @@
  * journal is the durable transport. Pending proofs live only until a write
  * either contains the accepted Add board or discards a rolled-back event.
  */
+import { localId } from "./local-random";
 import type { AnalyticsEvent } from "./analytics";
 import type { Session } from "./core";
 
@@ -19,7 +20,7 @@ export function classicAttemptKind(first: string | undefined, attempt: string): 
 }
 export function nextClassicAddEpisode(
   current: ClassicAddEpisode | undefined, eligible: boolean, changedBoard: boolean,
-  id = () => crypto.randomUUID(),
+  id = localId,
 ): ClassicAddEpisode | undefined {
   return !eligible ? undefined : current && !changedBoard ? current : {id: id(), shown: false};
 }

@@ -78,6 +78,11 @@ test("store configuration keeps live IDs, correct namespace and branding and is 
         "android/app/src/main/java/com/seedsbits/game/SeedsMonetizationPlugin.java",
       ),
     ).toContain("package com.seedsbits.game;");
+    const java = "android/app/src/main/java/com/seedsbits/game/";
+    expect(read(java + "SeedsStartup.java")).toContain("package com.seedsbits.game;");
+    expect(read(java + "SeedsStartupPlugin.java")).toContain("package com.seedsbits.game;");
+    expect(read(java + "MainActivity.java")).toContain("registerPlugin(SeedsStartupPlugin.class)");
+    expect(read("android/app/proguard-rules.pro")).toContain("SeedsStartupPlugin");
     const manifest = read("android/app/src/main/AndroidManifest.xml");
     expect(manifest).toContain('android:allowBackup="false"');
     expect(manifest).toContain("POST_NOTIFICATIONS");

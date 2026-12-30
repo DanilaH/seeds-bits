@@ -1,3 +1,4 @@
+import { hasOwn } from "./webview-compat";
 import { identifyPortal } from "./distribution";
 import type { AnalyticsEvent } from "./analytics";
 import { nativePlugin } from "./monetization";
@@ -199,7 +200,7 @@ export async function saveState(
     const merged = { ...defaults };
     for (const field of Object.keys(defaults)) {
       if (typeof latest[field] === typeof defaults[field]) merged[field] = latest[field];
-      if (Object.hasOwn(patch, field) && typeof patch[field] === typeof defaults[field]) merged[field] = patch[field];
+      if (hasOwn(patch, field) && typeof patch[field] === typeof defaults[field]) merged[field] = patch[field];
     }
     return merged;
   };
@@ -207,7 +208,7 @@ export async function saveState(
     const conflict = browserRead(key) !== expected;
     const merged = merge(browserSettings(settingsKey));
     for (const field of Object.keys(patch))
-      if (Object.hasOwn(defaults, field) && typeof patch[field] === typeof defaults[field])
+      if (hasOwn(defaults, field) && typeof patch[field] === typeof defaults[field])
         browserWrite(`${settingsKey}.${field}`, JSON.stringify(patch[field]));
     browserWrite(settingsKey, JSON.stringify(merged));
     if (conflict) throw new SaveConflict();

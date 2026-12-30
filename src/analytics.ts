@@ -1,9 +1,10 @@
+import { localId } from "./local-random";
 /** Small durable journal for state-changing milestones, never for ad callbacks. */
 export type EventData = Record<string, string | number | boolean>;
 export type AnalyticsEvent = { name: string; data: EventData; id: string };
 export type AnalyticsJournal = { analytics?: AnalyticsEvent[] };
 // A WebView launch is not an SDK session or a persistent player ID.
-const launch = crypto.randomUUID();
+const launch = localId();
 export function eventContext() {
   return { launch, occurred_at: Date.now() };
 }
@@ -44,7 +45,7 @@ export function enqueueAnalytics(
   const event = {
     name,
     data: { ...eventContext(), ...data },
-    id: crypto.randomUUID(),
+    id: localId(),
   };
   // Telemetry must never grow a save without limit or prevent playing offline.
   journal.analytics = [...(journal.analytics ?? []), event].slice(-128);

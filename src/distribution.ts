@@ -1,3 +1,4 @@
+import { localId } from "./local-random";
 import registry from "./distribution-channels.json" with {type:"json"};
 import { CommittedAnalytics, enqueueAnalytics, readAnalytics, type AnalyticsEvent, type EventData } from "./analytics";
 
@@ -41,7 +42,7 @@ export class WebAcquisition {
     this.key = "seeds-bits.distribution.v1." + source.portal_id + (source.portal_id==="unknown" ? "."+source.distributor_id : "");
   }
   private state(): WebState {
-    const empty: WebState = {id:crypto.randomUUID(),last:0,date:"",entered:false,legacy:this.legacy,analytics:[]};
+    const empty: WebState = {id:localId(),last:0,date:"",entered:false,legacy:this.legacy,analytics:[]};
     if (!this.scoped) return this.temporary ?? empty;
     try {
       const value = JSON.parse(localStorage.getItem(this.key) ?? "null") as WebState|null;

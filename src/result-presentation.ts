@@ -1,6 +1,6 @@
 import { t } from "./i18n";
 import { icon } from "./icons";
-import { OwnedDomMotion } from "./vendor/mini-games-kit/owned-dom-motion";
+import { OwnedDomMotion } from "./dom-motion";
 
 export type ResultKind = "classic" | "daily" | "task" | "page" | "book";
 

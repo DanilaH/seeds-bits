@@ -10,6 +10,7 @@ import androidx.core.view.WindowCompat;
 import org.json.JSONObject;
 import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
+  SeedsStartup startup;
   private boolean gameDark;
   private Boolean paintedDark;
   private GradientDrawable gameBackground;
@@ -20,12 +21,24 @@ public class MainActivity extends BridgeActivity {
       String saved = getSharedPreferences("CapacitorStorage", MODE_PRIVATE).getString("seeds-bits.settings.v1", "{}");
       gameDark = "dark".equals(new JSONObject(saved).optString("theme", "light"));
     } catch (Exception ignored) { gameDark = false; }
-    SeedsApplication.initializeAnalytics(getApplication());
+    try {
+      SeedsApplication.initializeAnalytics(getApplication());
+    } catch (RuntimeException | LinkageError ignored) { /* The game also works offline. */ }
+    startup = new SeedsStartup(getApplicationContext());
+    startup.start();
+    bridgeBuilder.addWebViewListener(startup);
+    registerPlugin(SeedsStartupPlugin.class);
     registerPlugin(SeedsMonetizationPlugin.class);
     registerPlugin(SeedsEngagementPlugin.class);
     registerPlugin(SeedsFeedbackPlugin.class);
     registerPlugin(SeedsAppearancePlugin.class);
-    super.onCreate(savedInstanceState);
+    try {
+      super.onCreate(savedInstanceState);
+    } catch (RuntimeException | LinkageError failure) {
+      startup.fail("bridge_init");
+      throw failure;
+    }
+    if (getBridge() == null) startup.fail("webview_missing");
     applyGameAppearance();
   }
 
@@ -37,6 +50,7 @@ public class MainActivity extends BridgeActivity {
 
   @Override public void onResume() {
     super.onResume();
+    startup.resume();
     applyGameTextZoom();
     applyGameAppearance();
   }
@@ -93,7 +107,13 @@ public class MainActivity extends BridgeActivity {
     if (controller.isAppearanceLightNavigationBars() != !gameDark) controller.setAppearanceLightNavigationBars(!gameDark);
   }
 
+  @Override public void onPause() {
+    startup.pause();
+    super.onPause();
+  }
+
   @Override public void onDestroy() {
+    startup.destroy();
     var observer = getWindow().getDecorView().getViewTreeObserver();
     if (appearanceGuardInstalled && observer.isAlive()) observer.removeOnPreDrawListener(appearanceGuard);
     super.onDestroy();

@@ -1,4 +1,4 @@
-import {OwnedDomMotion} from "./vendor/mini-games-kit/owned-dom-motion";
+import {OwnedDomMotion} from "./dom-motion";
 
 /** One owned, finite spill on the visible, durably earned jar. No grant. */
 export class JarSpill {

@@ -1,3 +1,5 @@
+import { hasOwn } from "./webview-compat";
+import { localId } from "./local-random";
 import { checkPair, RULES_VERSION, MAX_CELLS } from "./core";
 
 export const products = { hint_pack_3: 3, magnet_1: 1, plan_1: 1 } as const;
@@ -25,7 +27,7 @@ export type HelpProfile = {
   intent?: HelpIntent; followup?: HelpIntent; grant?: { token: string; intent: string; product: HelpProduct };
 };
 export function freshHelp(): HelpProfile {
-  return {version: 1, install: crypto.randomUUID(), inventory: {magnet: 0, plan: 0},
+  return {version: 1, install: localId(), inventory: {magnet: 0, plan: 0},
     demo: {magnet: false, plan: false}, assignments: []};
 }
 export function receiptProduct(r: RewardReceipt): HelpProduct | undefined {
@@ -33,7 +35,7 @@ export function receiptProduct(r: RewardReceipt): HelpProduct | undefined {
       typeof r.attempt !== "string" || r.attempt.length > 100) return;
   // Only the exact legacy shape may inherit the old hint product.
   if (r.version === undefined && r.product === undefined && Object.keys(r).every(k => k === "token" || k === "attempt")) return "hint_pack_3";
-  if (r.version !== 1 || !Object.hasOwn(products, r.product ?? "") ||
+  if (r.version !== 1 || !hasOwn(products, r.product ?? "") ||
       ![r.intent_id, r.offer_id, r.ad_session_id].every(id => typeof id === "string" && id.length > 0 && id.length <= 100)) return;
   return r.product as HelpProduct;
 }
@@ -51,7 +53,7 @@ const id = (s: unknown): s is string => typeof s === "string" && s.length > 0 &&
 const board = (v: unknown): v is number[] => Array.isArray(v) && v.length <= MAX_CELLS && v.every(n => Number.isInteger(n) && n >= 0 && n <= 9);
 export function readIntent(v: any): HelpIntent | undefined {
   if (v?.version !== 1 || ![v.id, v.offer, v.task, v.attempt, v.algorithm].every(id) ||
-      v.rules !== RULES_VERSION || !Object.hasOwn(products, v.product ?? "") || !board(v.board) ||
+      v.rules !== RULES_VERSION || !hasOwn(products, v.product ?? "") || !board(v.board) ||
       !Array.isArray(v.pair) || v.pair.length !== 2 || !v.pair.every((n: unknown) => Number.isInteger(n) && Number(n) >= 0 && Number(n) < v.board.length) || v.pair[0] === v.pair[1]) return;
   if (v.after !== undefined && !board(v.after)) return;
   if (v.proof !== undefined && (!Array.isArray(v.proof) || v.proof.length > 3 || !v.proof.every((p: any) => Array.isArray(p) && p.length === 2 && p.every((n: unknown) => Number.isInteger(n) && Number(n) >= 0 && Number(n) < MAX_CELLS)))) return;
@@ -73,7 +75,7 @@ export function readHelp(v: any): HelpProfile {
   if (v.intent !== undefined && !intent) throw Error("Invalid help intent");
   const followup = v.followup === undefined ? undefined : readIntent(v.followup);
   if (v.followup !== undefined && !followup) throw Error("Invalid follow-up");
-  if (v.grant && (![v.grant.token, v.grant.intent].every(id) || !Object.hasOwn(products, v.grant.product ?? ""))) throw Error("Invalid grant context");
+  if (v.grant && (![v.grant.token, v.grant.intent].every(id) || !hasOwn(products, v.grant.product ?? ""))) throw Error("Invalid grant context");
   return {version: 1, install: v.install, inventory: {...v.inventory}, demo: {...v.demo}, assignments,
     ...(intent ? {intent} : {}), ...(followup ? {followup} : {}), ...(v.grant ? {grant: {...v.grant}} : {})};
 }

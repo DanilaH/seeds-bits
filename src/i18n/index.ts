@@ -1,3 +1,4 @@
+import { hasOwn } from "../webview-compat";
 import copy from "./launch-copy.json" with {type:"json"};
 import extra from "./ui-copy.json" with {type:"json"};
 
@@ -51,7 +52,7 @@ export function useLanguage(locale: Language) {
   document.documentElement.lang = locale;
 }
 function fill(value: string, params: Params) {
-  return value.replace(/\{([\w-]+)\}/g, (part, key: string) => Object.hasOwn(params,key) ? String(params[key]) : part);
+  return value.replace(/\{([\w-]+)\}/g, (part, key: string) => hasOwn(params,key) ? String(params[key]) : part);
 }
 export function t(key: string, params: Params = {}) {
   const entry = messages[key];

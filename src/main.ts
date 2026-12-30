@@ -1,3 +1,6 @@
+import { bootPhase, observeEntry } from "./startup";
+import { hasOwn, lastItem, replaceChildren } from "./webview-compat";
+import { localId } from "./local-random";
 import {optionalResult, optionalSingleFlight} from "./optional-service";
 import { syncGameAppearance } from "./appearance";
 import "./content-pilot.css";
@@ -31,6 +34,7 @@ import {
   type ClassicDifficulty,
 } from "./classic-generator";
 import {
+  eventContext,
   enqueueAnalytics,
   acknowledgeAnalytics,
   CommittedAnalytics,
@@ -78,7 +82,7 @@ import {
   createValueTransferPlan,
   valueAfterVisualArrival,
 } from "./vendor/mini-games-kit/value-transfer";
-import { OwnedDomMotion } from "./vendor/mini-games-kit/owned-dom-motion";
+import { OwnedDomMotion } from "./dom-motion";
 import { BoardView } from "./board-view";
 import { requestAdvice } from "./advice-client";
 import { trophyMark, celebrateTrophy } from "./trophies";
@@ -143,6 +147,7 @@ import {
   type Progress,
 } from "./progress";
 import * as platform from "./platform";
+bootPhase("modules", eventContext().launch);
 const $ = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const KEY = "seeds-bits.session.v1",
@@ -566,7 +571,7 @@ function prepareResultLabels() {
     const label = document.createElement("span");
     label.className = "choice-label";
     label.textContent = button.textContent;
-    button.replaceChildren(label);
+    replaceChildren(button, label);
     choiceObserver.observe(label);
   }
 }
@@ -1215,7 +1220,7 @@ function persistMove() {
   });
 }
 function applySettings(incoming: Record<string, unknown>) {
-  if (Object.hasOwn(incoming,"languageChoice")) {
+  if (hasOwn(incoming,"languageChoice")) {
     const next=choice(incoming.languageChoice);
     if (settings.languageChoice!==next) {
       settings.languageChoice=next;
@@ -1230,7 +1235,7 @@ function applySettings(incoming: Record<string, unknown>) {
     "reminders",
     "reminderTime",
   ] as const) {
-    if (!Object.hasOwn(incoming, key) || Object.hasOwn(settingsDirty, key))
+    if (!hasOwn(incoming, key) || hasOwn(settingsDirty, key))
       continue;
     if (key === "theme")
       settings.theme = incoming.theme === "dark" ? "dark" : "light";
@@ -1605,7 +1610,7 @@ function showPairTrace(path: Connection) {
   Object.assign(trace.style, {left: `${view.left}px`, top: `${view.top}px`, width: `${view.width}px`, height: `${view.height}px`});
   if (path.kind === "reading") {
     trace.innerHTML = edgeArrows(path, view, true);
-    $("paths").replaceChildren();
+    replaceChildren($("paths"));
   } else {
     const boardBox = $("board").getBoundingClientRect();
     const a = cellCenter(path.a, view, boardBox), b = cellCenter(path.b, view, boardBox);
@@ -1683,7 +1688,7 @@ let eraseLayer: HTMLElement | undefined;
 function eraseFeelPair(indices: readonly number[]) {
   if (reduced() || document.hidden) return;
   if (eraseLayer) {
-    eraseLayer.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+    eraseLayer.getAnimations?.({ subtree: true }).forEach(animation => animation.cancel());
     eraseLayer.remove();
   }
   const view = viewport.getBoundingClientRect();
@@ -1742,7 +1747,7 @@ function finishFeelRowSlide() {
   resetRowSlideClip();
 }
 function clearCollapseRows() {
-  for (const row of collapseRows) row.getAnimations().forEach(animation => animation.cancel());
+  for (const row of collapseRows) row.getAnimations?.().forEach(animation => animation.cancel());
 }
 function showCollapsedRows(rows: readonly DOMRect[], view: DOMRect) {
   collapseScroll = viewport.scrollTop;
@@ -2068,7 +2073,7 @@ let autoIntent: HelpIntent | undefined;
 let applyingHelp = false;
 function currentPlan(){return helpPaused?undefined:planPosition(progress,session);}
 function helpData(intent: HelpIntent) {
-  const a = helpProfile(progress).assignments.at(-1);
+  const a = lastItem(helpProfile(progress).assignments);
   return {product: intent.product, mode: intent.task === "classic" ? "classic" : intent.task.startsWith("book") ? "notebook" : "daily",
     attempt: intent.attempt, intent_id: intent.id, offer_id: intent.offer, algorithm: intent.algorithm,
     experiment: a?.experiment ?? "none", variant: a?.variant ?? "control", install: helpProfile(progress).install,
@@ -2088,7 +2093,7 @@ function validIntent(intent: HelpIntent) {
     hintAttempt(progress).id === intent.attempt && intent.rules === session.rules && sameBoard(board(), intent.board);
 }
 function createHintIntent(pair: Connection): HelpIntent {
-  return freezeIntent({version: 1, id: crypto.randomUUID(), offer: crypto.randomUUID(), product: "hint_pack_3",
+  return freezeIntent({version: 1, id: localId(), offer: localId(), product: "hint_pack_3",
     task: progress.active, attempt: hintAttempt(progress).id, rules: 1, algorithm: "hint-v1", board: [...board()], pair: [pair.a, pair.b]});
 }
 async function persistHelp(candidate: Progress, game = session): Promise<boolean> {
@@ -2167,7 +2172,7 @@ function updatePlanRail(plan:ReturnType<typeof planPosition>){
   const key=plan!.intent.id+":"+index;
   if(key!==planVisualKey){
     const previous=planVisualKey;planVisualKey=key;
-    if(plan!.pair)afterHelpCommit(()=>{presentHelpStep($("board"),[plan!.pair!.a,plan!.pair!.b]);if(!previous)assistFeedback("plan",index);else if(index>Number(previous.split(":").at(-1)))playSound("plan-step",settings.sound,index);});
+    if(plan!.pair)afterHelpCommit(()=>{presentHelpStep($("board"),[plan!.pair!.a,plan!.pair!.b]);if(!previous)assistFeedback("plan",index);else if(index>Number(lastItem(previous.split(":"))))playSound("plan-step",settings.sound,index);});
     else if(index<0&&previous)afterHelpCommit(()=>motion($("undo"),[{background:"var(--selected)"},{background:"transparent"}],300));
   }
 }
@@ -2222,7 +2227,7 @@ async function performMagnet(intent: HelpIntent) {
     markGameStarted();
     const applied = applyMagnet(progress,intent,nextMagnetApplication(progress,intent),viewport.scrollTop);
     if (applied.duplicate) return true;
-    if (adsBridge) enqueueAnalytics(metadata(applied.progress),"assist_apply",{...helpData(intent),application_id:hintAttempt(applied.progress).help!.magnet!.applications.at(-1)!,entitlement_id:applied.entitlement!,outcome:applied.source!});
+    if (adsBridge) enqueueAnalytics(metadata(applied.progress),"assist_apply",{...helpData(intent),application_id:lastItem(hintAttempt(applied.progress).help!.magnet!.applications)!,entitlement_id:applied.entitlement!,outcome:applied.source!});
     if (!await persistHelp(applied.progress,applied.session)) {render(); return false;}
     clearSelection();render();
     const next=intent.proof?.[0]??[];
@@ -2238,7 +2243,7 @@ function offerPlan(intent: HelpIntent) {
   const source=storedHelp(progress,intent);
   if(!source&&!helpFlags.plan){message("Новые предложения плана выключены. Заряды сохранены.");return;}
   offeredIntent=intent;helpPreview.hidden=true;
-  const goal=states.at(-1)!.length?"Очистить строку":"Очистить поле";
+  const goal=lastItem(states)!.length?"Очистить строку":"Очистить поле";
   setHelpOffer(`План на ${intent.proof!.length} хода`,goal,source==="demo"?"Первый раз бесплатно":source==="charge"?"1 заряд — весь план":"Видео → 1 план",source==="demo"?"Открыть бесплатно":source?"Открыть план":t("reward.watch"),"Отмена вернёт шаг · продолжение бесплатно","Убирайте отмеченные пары сами. Один заряд открывает весь путь. После другого хода подсветка приостановится; возврат через отмену продолжит план бесплатно. Заряд не возвращается.");
   $("help-steps").hidden=false;$("help-steps").innerHTML=Array.from({length:intent.proof!.length},(_,i)=>`<span>${i+1}</span>`).join('<i aria-hidden="true">→</i>');
   hintOffer.showModal();updateOfferReadiness();updateBanner();
@@ -2338,7 +2343,7 @@ $("watch-hints").onclick = async () => {
   if (!await persistHelp(candidate)) {hintOffer.close();offeredIntent=undefined;showSaveState();updateBanner();return;}
   autoIntent = intent;
   rewardRequest = true; hintOffer.close(); syncPauseState();
-  const adSession = crypto.randomUUID();
+  const adSession = localId();
   helpEvent("request", intent, {ad_session_id: adSession});
   let outcomeMessage = "";
   try {
@@ -2606,7 +2611,7 @@ function render() {
   $("lesson-title").hidden = lesson < 0;
   $("hint").hidden = lesson >= 0;
   openingInstructions.hidden = !inOpening();
-  if (!inOpening()) openingInstructions.replaceChildren();
+  if (!inOpening()) replaceChildren(openingInstructions);
   if (inOpening()) {
     if (!openingInstructions.querySelector(".opening-copy")) {
       const copy = document.createElement("span");
@@ -2623,7 +2628,7 @@ function render() {
     if (copy.textContent !== cue) copy.textContent = cue;
   }
   if (lesson >= 0) {
-    if (lessonStep.parentElement !== marks) marks.replaceChildren(lessonStep);
+    if (lessonStep.parentElement !== marks) replaceChildren(marks, lessonStep);
     delete marks.dataset.renderedProgress;
     marks.setAttribute("aria-label", t("home.how"));
   } else if (taskIndex >= 0) {
@@ -2675,6 +2680,7 @@ function render() {
   boardView.render(values, selected, highlight, true);
   reconcileCellMotions();
   $("win").hidden = count > 0 || lesson >= 0;
+  if (bootComplete && count && !dialog.open) observeEntry();
   document.querySelector<HTMLElement>("footer")!.hidden = !count && lesson < 0;
   if (!count && lesson < 0) renderWin();
   $("board-wrap").hidden = count === 0;
@@ -2737,7 +2743,7 @@ function render() {
   $("add").toggleAttribute("data-inline-count", lesson < 0 && addCount > 0);
   noPairsTitle.hidden = lesson >= 0 || progress.active !== "classic" || !count || !!available.length;
   noPairsTitle.textContent = t("calm.noPairs");
-  const previous = session.history.at(-1);
+  const previous = lastItem(session.history);
   const addedCount = previous &&
     session.current.additions === previous.additions + 1 &&
     session.current.moves === previous.moves
@@ -2923,7 +2929,7 @@ async function choose(i: number) {
     const blockers = pairBlockers(values, a, i, result.reason);
     showPairBlockers(blockers);
     const blockedEdge = result.reason === "direction" && blockers.length > 0;
-    const firstBlocker = a < i ? blockers[0] : blockers.at(-1);
+    const firstBlocker = a < i ? blockers[0] : lastItem(blockers);
     feedback("reject", true, firstBlocker !== undefined ? "blocked" : "reject-value");
     if (firstBlocker !== undefined) {
       showPairWave({a, b: firstBlocker, kind: blockedEdge ? "reading" : "straight"}, true);
@@ -2989,7 +2995,7 @@ async function choose(i: number) {
   const firstEdge = lesson < 0 && result.path.kind === "reading" && !progress.seen.includes("edge-trace");
   const traceMove = firstEdge || (lesson < 0 && result.path.kind === "straight" && acrossGap(a, i));
   const wave = showPairWave(result.path);
-  if (wave && result.path.kind === "reading") $("paths").replaceChildren();
+  if (wave && result.path.kind === "reading") replaceChildren($("paths"));
   if (traceMove && !wave) showPairTrace(result.path);
   if (!reduced() && !document.hidden) eraseFeelPair([a, i]);
   if (!fast) for (const n of [a, i]) cell(n)?.classList.add("erasing");
@@ -3374,7 +3380,7 @@ async function revealHint(intent: HelpIntent): Promise<boolean> {
   (attempt.hintChoices ??= {})[hintKey(intent.board, 0, 0)] = [...intent.pair];
   if (!repeated) candidate.hints[candidate.active] = (candidate.hints[candidate.active] ?? 0) + 1;
   helpProfile(candidate).followup = intent;
-  if (adsBridge) enqueueAnalytics(metadata(candidate), "assist_apply", {...helpData(intent), application_id: crypto.randomUUID(), outcome: repeated ? "repeat" : "revealed"});
+  if (adsBridge) enqueueAnalytics(metadata(candidate), "assist_apply", {...helpData(intent), application_id: localId(), outcome: repeated ? "repeat" : "revealed"});
   if (!await persistHelp(candidate)) {render(); return false;}
   if (!repeated) {
     track("hint_used", {mode: gameMode(), remaining: hintsLeft(progress)});
@@ -3548,7 +3554,7 @@ function openMenu(preserve: unknown = false) {
   if (preserve !== true) navigationTrail.length = 0;
   settlePresentation();
   releaseDialogHeading();
-  notebookDock.replaceChildren();
+  replaceChildren(notebookDock);
   notebookDock.hidden = true;
   updateHome();
   cancelHint();
@@ -3581,7 +3587,7 @@ async function reset() {
   if(!original) { message(t("ui.your-saved-board-is-available-to-restore-hints-try")); return; }
   settlePresentation();
   earnedAward = "";
-  const candidate = structuredClone(progress);
+  const candidate = typeof structuredClone === "function" ? structuredClone(progress) : cloneProgress(progress);
   startAttempt(candidate, candidate.active);
   forgetNotebookPlay(candidate, candidate.active);
   candidate.hints[candidate.active] = 0;
@@ -3825,8 +3831,8 @@ $("confirm-new").onclick = () => {
 $("restart-task").onclick = () => requestRestart();
 let entryAdProtected = true;
 async function transitionAd(route: string) {
-  const transitionId = crypto.randomUUID();
-  const adSession = crypto.randomUUID();
+  const transitionId = localId();
+  const adSession = localId();
   const detail = {route, transition_id:transitionId, ad_session_id:adSession, mode:gameMode()};
   const reason = entryAdProtected ? "app_entry" : !monetized ? "disabled"
     : !appForeground || document.hidden ? "background"
@@ -3961,6 +3967,7 @@ window.addEventListener("pagehide", () => {
   if (!busy) save();
 });
 async function boot() {
+  bootPhase("storage");
   let warning = "";
   let hadStoredState = false;
   let hadSettings = false;
@@ -4010,6 +4017,7 @@ async function boot() {
       : t("ui.could-not-read-the-save-a-new-game-was");
     readWarning = warning;
   }
+  bootPhase("settings");
   try {
     const raw = await platform.readSettings(SETTINGS);
     hadSettings = raw !== null || (await platform.read(SETTINGS)) !== null;
@@ -4045,6 +4053,7 @@ async function boot() {
   if (recoveryAvailable && !readWarning)
     readWarning =
       t("ui.a-backup-is-available-restoring-it-will-replace-your");
+  bootPhase("content");
   const activeBank = taskBankLoader(progress.active);
   if (activeBank) {
     try {
@@ -4069,6 +4078,7 @@ async function boot() {
   $<HTMLInputElement>("sound").checked = settings.sound;
   $<HTMLInputElement>("vibration").checked = settings.vibration;
   render();
+  bootPhase("platform");
   try {
     await platform.initPlatform(
       () => {
@@ -4111,7 +4121,9 @@ async function boot() {
     const label = document.createElement("span"); label.id = "qa-profile";
     label.textContent = t("ui.qa-test-ads", { "0": firstSessionEnabled?t("ui.first-launch"):qaProfile==="baseline"?t("ui.standard-game"):qaProfile==="all"?t("ui.all-features"):qaProfile }); $("menu-content").append(label);
   }
+  bootPhase("save");
   await save();
+  bootPhase("services");
   await optionalResult(adsBridge?.configureContext?.({...assignment, anchor: String(assignment.anchor), qa: String(assignment.qa)}) ?? Promise.resolve());
   experience(progress).sessions++;
   await optionalResult(initializeMonetization(() => syncPauseState(), receiveReward));
@@ -4141,6 +4153,7 @@ async function boot() {
     }));
     await readConfiguration;
   }
+  bootPhase("route");
   syncPauseState();
   trackOpen("resume");
   void platform
@@ -4202,6 +4215,9 @@ async function boot() {
   fieldActivity();
   if (warning) message(warning);
   showSaveState();
+  bootPhase("render");
+  observeEntry(saveFailed ? "save_failed" : futureSave || protectedContent || storageConflict
+    ? "protected" : warning || readWarning ? "warning" : "normal");
 }
 function teach(id: string, text: string) {
   if (progress.seen.includes(id)) return;
@@ -4758,7 +4774,7 @@ function renderHomeCurrent() {
   homePreview.hidden = lesson >= 0 || count === 0;
   if (!homePreview.hidden && show) {
     const cells = board().slice(0, 27);
-    homePreview.replaceChildren(...cells.map(digit => {
+    replaceChildren(homePreview, ...cells.map(digit => {
       const cell = document.createElement("span");
       cell.textContent = digit ? String(digit) : "";
       return cell;
@@ -4769,7 +4785,7 @@ function renderHomeCurrent() {
   $("new").textContent = isClassic ? t("ui.restart") : t("ui.restart-puzzle");
   if (!show) {
     homePreview.hidden = false;
-    homePreview.replaceChildren(...classic().slice(0,18).map(digit => {
+    replaceChildren(homePreview, ...classic().slice(0,18).map(digit => {
       const cell = document.createElement("span");
       cell.textContent = String(digit);
       return cell;
@@ -4816,7 +4832,7 @@ function refreshStaticJarViews() {
   // Keep the buttons, focus, held contacts, details and scroll owners in place.
   for(const hero of $("collection").querySelectorAll(".progress-hero")) {
     const fresh=template.content.firstElementChild!.cloneNode(true) as HTMLElement;
-    hero.replaceChildren(...fresh.childNodes);
+    replaceChildren(hero, ...fresh.childNodes);
   }
   if(screen!=="trophies")return;
   const collection=$("collection").querySelector<HTMLElement>(".jar-collection");

@@ -1,3 +1,4 @@
+import { lastItem } from "./webview-compat";
 import { decode, MAX_CELLS, type Session, type Snapshot } from "./core";
 type Segment = string | [number, number];
 type Frame = [number, number, number, Segment[], number?];
@@ -33,7 +34,7 @@ export function packSession(s: Session): Packed {
         for (let i = 0; i < old.board.length; i += 9) {
           const row = old.board.slice(i, i + 9).join(""),
             at = newer.slice(i, i + 9).join("") === row ? i : rows.get(row),
-            last = segments.at(-1);
+            last = lastItem(segments);
           if (at !== undefined) {
             if (Array.isArray(last) && last[0] + last[1] === at)
               last[1] += row.length;

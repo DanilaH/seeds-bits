@@ -1,3 +1,4 @@
+import { lastItem } from "./webview-compat";
 import { checkPair, occupied, removePair, pairs, WIDTH, MAX_CELLS, type Connection } from "./core";
 
 export const V5_SEED = "seeds-content-v5-20261124";
@@ -93,7 +94,7 @@ export function constructV5(n: number, rows: number, style: V5Style, rand: () =>
       ticket -= weights[i];
       if (ticket < 0) return i;
     }
-    return vacant.at(-1)!;
+    return lastItem(vacant)!;
   };
   const rowOf = (i: number) => Math.floor(i / WIDTH);
   let filledRows = 0;

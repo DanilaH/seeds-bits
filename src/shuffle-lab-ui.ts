@@ -1,3 +1,4 @@
+import { localId } from "./local-random";
 import { read } from "./platform";
 import { checkPair, pairs } from "./core";
 import { saveLab } from "./lab-storage";
@@ -63,7 +64,7 @@ export async function openShuffle(
     dialog.showModal();
     return;
   }
-  const scene = crypto.randomUUID();
+  const scene = localId();
   dialog.dataset.labScene = scene;
   function lock(value: boolean) {
     busy = value;

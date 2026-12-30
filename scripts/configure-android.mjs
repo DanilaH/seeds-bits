@@ -91,6 +91,8 @@ mkdirSync(java, { recursive: true });
 for (const name of [
   "MainActivity",
   "SeedsApplication",
+  "SeedsStartup",
+  "SeedsStartupPlugin",
   "SeedsInstallStore",
   "SeedsMonetizationPlugin",
   "SeedsEngagementPlugin",

@@ -1,4 +1,4 @@
-import {OwnedDomMotion} from "./vendor/mini-games-kit/owned-dom-motion";
+import {OwnedDomMotion} from "./dom-motion";
 const owner = new OwnedDomMotion();
 export function clearInterfaceMotion() { owner.cancelAll(); }
 /** The semantic page is already installed. Local page fades retain every hit rectangle. */

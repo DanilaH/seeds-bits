@@ -1,3 +1,4 @@
+import { localId } from "./local-random";
 import {addNumbers,checkPair,commit,decode,newSession,occupied,pairs,removePair,undo,type Session} from "./core";
 import tasks from "../fixtures/lab/trials.json";
 import {sameBoard} from "./help-contract";
@@ -10,7 +11,7 @@ const clone=(p:Trials):Trials=>structuredClone(p);
 export function freshTrials():Trials{return startTrial({version:1,task:"trial-1",attempt:"",session:newSession(),bonus:false,lastEarned:0,rewardClaimed:false},"trial-1");}
 export function startTrial(p:Trials,id:string):Trials{
  const task=tasks.find(t=>t.id===id);if(!task)throw Error("Unknown trial");
- const q=clone(p);q.task=id;q.attempt=crypto.randomUUID();q.session={rules:1,current:{board:[...task.board],scroll:0,moves:0,additions:0},history:[]};q.rewardClaimed=false;delete q.entitlement;return q;
+ const q=clone(p);q.task=id;q.attempt=localId();q.session={rules:1,current:{board:[...task.board],scroll:0,moves:0,additions:0},history:[]};q.rewardClaimed=false;delete q.entitlement;return q;
 }
 export function trialStopped(p:Trials){return occupied(p.session.current.board)>0&&!pairs(p.session.current.board).length&&p.session.current.additions>=2;}
 export function trialBonusProof(p:Trials):BonusProof|undefined{

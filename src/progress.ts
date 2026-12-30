@@ -1,3 +1,5 @@
+import { hasOwn } from "./webview-compat";
+import { localId } from "./local-random";
 import { validContentId, legacyBookNumber, pilotBookId, dailyDay, dailyDone, readDailyAssignments, knownDailyAssignments, readBookRevisions, knownBookRevisions, knownIds, versionedDay, type BookRevision } from "./content-ids";
 import { freshHelp, readHelp, readHelpAttempt, type HelpProfile, type HelpAttempt } from "./help-contract";
 import { compactHintKey } from "./hint-key";
@@ -115,7 +117,7 @@ export function readProgress(
   if (Array.isArray(p.bookPlayOrder)) {
     clean.bookPlayOrder = [...new Set<string>(p.bookPlayOrder.filter((id: unknown) =>
       typeof id === "string" && (legacyBookNumber(id) || pilotBookId(id)) &&
-      Object.hasOwn(clean.sessions, id)))];
+      hasOwn(clean.sessions, id)))];
   }
   clean.done = [
     ...new Set<string>(
@@ -351,14 +353,14 @@ export function metadata(p: Progress): Meta {
     // Historical wins remain unique progress, not invented attempt statistics.
     for (const [id, session] of Object.entries(p.sessions))
       p.meta.attempts[id] = {
-        id: crypto.randomUUID(),
+        id: localId(),
         completed: !occupied(session.current.board),
       };
   }
   return p.meta;
 }
 export function startAttempt(p: Progress, task: string) {
-  metadata(p).attempts[task] = { id: crypto.randomUUID(), completed: false };
+  metadata(p).attempts[task] = { id: localId(), completed: false };
   if (task === "classic") {
     const j = jars(p);
     j.attempt = metadata(p).attempts.classic.id;
@@ -369,7 +371,7 @@ export function recordCompletion(p: Progress, task: string, now?: string) {
   const m = metadata(p);
   const a =
     m.attempts[task] ??
-    (m.attempts[task] = { id: crypto.randomUUID(), completed: false });
+    (m.attempts[task] = { id: localId(), completed: false });
   if (a.completed) return { seeds: 0, hints: 0 };
   a.completed = true;
   m.completed++;

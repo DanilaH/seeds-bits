@@ -8,7 +8,7 @@ import io.appmetrica.analytics.AppMetricaConfig;
 import io.appmetrica.analytics.profile.Attribute;
 import io.appmetrica.analytics.profile.UserProfile;
 public class SeedsApplication extends Application {
-  private static boolean analyticsInitialized;
+  private static volatile boolean analyticsInitialized;
   /** A local alarm/boot receiver is not a player's return to the game. */
   static synchronized void initializeAnalytics(Application application) {
     if (analyticsInitialized) return;
@@ -26,7 +26,7 @@ public class SeedsApplication extends Application {
   }
   /** Common non-personal context. `test` stays compatible and describes ads only. */
   static void report(Context context, String name, JSObject data) {
-    if (context.getString(R.string.appmetrica_api_key).isEmpty()) return;
+    if (!analyticsInitialized || context.getString(R.string.appmetrica_api_key).isEmpty()) return;
     data.put("build_channel", context.getString(R.string.analytics_channel));
     boolean test = context.getResources().getBoolean(R.bool.ads_test_mode);
     data.put("test", test).put("ads_test", test);

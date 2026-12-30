@@ -1,3 +1,4 @@
+import { localId } from "./local-random";
 import {checkPair,commit,decode,newSession,occupied,pairs,removePair,undo,MAX_CELLS,type Session,type Snapshot} from "./core";
 import {sameBoard} from "./help-contract";
 import fixture from "../fixtures/assistance/magnet-example.json";
@@ -25,7 +26,7 @@ export function searchShuffle(board:readonly number[],limit=128,ms=120){
  return finish("not_found");
 }
 export function freshShuffle():ShuffleLab{return restartShuffle({version:1,attempt:"",session:newSession(),demoUsed:false,credit:false,lastEarned:0});}
-export function restartShuffle(p:ShuffleLab):ShuffleLab{const q=clone(p);q.attempt=crypto.randomUUID();q.session={rules:1,current:{board:[...fixture.before],scroll:0,moves:0,additions:0},history:[]};delete q.entitlement;return q;}
+export function restartShuffle(p:ShuffleLab):ShuffleLab{const q=clone(p);q.attempt=localId();q.session={rules:1,current:{board:[...fixture.before],scroll:0,moves:0,additions:0},history:[]};delete q.entitlement;return q;}
 export function shuffleIntent(p:ShuffleLab,proof:ShuffleProof):ShuffleIntent{if(!verifyShuffle(proof)||!sameBoard(p.session.current.board,proof.before)||p.entitlement)throw Error("Invalid preview");return {attempt:p.attempt,source:structuredClone(p.session.current),proof:structuredClone(proof)};}
 const matches=(p:ShuffleLab,i:ShuffleIntent)=>p.attempt===i.attempt&&sameBoard(p.session.current.board,i.source.board)&&p.session.current.moves===i.source.moves&&p.session.current.additions===i.source.additions&&(p.session.current.assists??0)===(i.source.assists??0);
 export function canReplayShuffle(p:ShuffleLab){return Boolean(p.entitlement&&matches(p,p.entitlement));}

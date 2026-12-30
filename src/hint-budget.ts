@@ -1,3 +1,4 @@
+import { localId } from "./local-random";
 import { compactHintKey } from "./hint-key";
 import { metadata, helpProfile, type Progress, type Attempt } from "./progress";
 import {receiptProduct, type RewardReceipt} from "./help-contract";
@@ -8,7 +9,7 @@ export function hintKey(board: number[], a: number, b: number) {
 }
 export function hintAttempt(p: Progress): Attempt {
   return (metadata(p).attempts[p.active] ??= {
-    id: crypto.randomUUID(),
+    id: localId(),
     completed: false,
   });
 }

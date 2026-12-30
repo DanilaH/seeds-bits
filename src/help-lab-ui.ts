@@ -1,3 +1,4 @@
+import { localId } from "./local-random";
 import { read } from "./platform";
 import { saveLab } from "./lab-storage";
 import { checkPair, occupied, pairs } from "./core";
@@ -96,7 +97,7 @@ async function openTrials(feedback: LabFeedback) {
     dialog.showModal();
     return;
   }
-  const scene = crypto.randomUUID();
+  const scene = localId();
   dialog.dataset.labScene = scene;
   async function write(
     q: Trials,

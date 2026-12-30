@@ -1,3 +1,5 @@
+import { lastItem } from "./webview-compat";
+import { randomSeed } from "./local-random";
 import {
   addNumbers,
   classic,
@@ -46,7 +48,7 @@ function validStart(length: number, count: number, level: ClassicDifficulty) {
   const holes = length - count;
   return startCounts(level).includes(count) && (holes === 0 || holes === CLASSIC_START_HOLES[level]);
 }
-const countKey = (board: string) => board.replaceAll("0", "").length;
+const countKey = (board: string) => board.replace(/0/g, "").length;
 
 export function readClassicRun(value: unknown): ClassicRun | undefined {
   const v = value as ClassicRun | undefined;
@@ -101,7 +103,7 @@ export function readClassicRun(value: unknown): ClassicRun | undefined {
 }
 
 export function newClassicRun(
-  seed = crypto.getRandomValues(new Uint32Array(1))[0],
+  seed = randomSeed(),
 ): ClassicRun {
   return {
     version: 1,
@@ -268,7 +270,7 @@ export function generateClassic(state: ClassicRun, level: ClassicDifficulty, opt
   const freshSizes = band.filter(size => !lastSizes.has(size));
   const size = options.size ?? freshSizes[nextInt(freshSizes.length)];
   if (!band.includes(size)) throw new Error("Invalid Classic start count");
-  const previous = seen.at(-1);
+  const previous = lastItem(seen);
   const sparse = options.sparse ?? (previous
     ? (previous.includes("0") ? nextInt(4) === 0 : nextInt(4) !== 0)
     : nextInt(2) === 0);
@@ -278,7 +280,7 @@ export function generateClassic(state: ClassicRun, level: ClassicDifficulty, opt
   const previousEdges = recent.map(openingEdges);
   const original = classic().join("");
   const history = state.scenarios?.[level] ?? [];
-  const previousRecipe = history.at(-1)?.recipe;
+  const previousRecipe = lastItem(history)?.recipe;
   const styleOrder = shuffle([...CLASSIC_STYLES], state)
     .sort((a, b) => Number(a === previousRecipe) - Number(b === previousRecipe));
   const style = styleOrder[0];

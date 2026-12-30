@@ -11,7 +11,7 @@ export type PairResult =
 export function classic(): number[] {
   return Array.from({ length: 19 }, (_, i) => String(i + 1))
     .join("")
-    .replaceAll("0", "")
+    .replace(/0/g, "")
     .split("")
     .map(Number);
 }

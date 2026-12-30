@@ -1,3 +1,4 @@
+import { localId } from "./local-random";
 import {optionalResult} from "./optional-service";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { eventContext } from "./analytics";
@@ -129,7 +130,7 @@ export async function showAd(
   kind: "interstitial" | "rewarded",
   attempt?: string,
   intent?: HelpIntent,
-  adSession = crypto.randomUUID(),
+  adSession = localId(),
   transition?: {route: string; transitionId: string},
 ): Promise<Result> {
   if (!monetized || !bridge || adActive) return { status: "unavailable", reason: adActive ? "fullscreen_busy" : "disabled" };

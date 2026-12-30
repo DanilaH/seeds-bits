@@ -79,6 +79,9 @@ with zipfile.ZipFile(file) as z:
  # Checking only annotation bytes is insufficient: broken R8 builds retained
  # them but constant-folded PluginHandle's cached annotation to null.
  classes_by_name={c.get_name():c for payload in a.get_all_dex() for c in DEX(payload).get_classes()}
+ startup=classes_by_name[descriptor('com.seedsbits.game.SeedsStartupPlugin')]
+ assert 'mark' in {m.get_name() for m in startup.get_methods()}
+ assert descriptor('com.getcapacitor.annotation.CapacitorPlugin') in startup.get_annotations()
  handle=classes_by_name[descriptor('com.getcapacitor.PluginHandle')]
  assert any(f.get_descriptor()==descriptor('com.getcapacitor.annotation.CapacitorPlugin') for f in handle.get_fields()),'R8 removed the runtime plugin annotation cache'
  for annotation in ['com.getcapacitor.annotation.CapacitorPlugin','com.getcapacitor.annotation.Permission','com.getcapacitor.annotation.PermissionCallback','com.getcapacitor.PluginMethod']:

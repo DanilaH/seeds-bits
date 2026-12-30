@@ -1,3 +1,4 @@
+import { replaceChildren } from "./webview-compat";
 import { t } from "./i18n";
 import { WIDTH, reachableNumbers, checkPair, type Board, type Connection } from "./core";
 /** Preserve cell nodes during selection and retain surviving nodes on row collapse. */
@@ -83,7 +84,7 @@ export class BoardView {
       values.length !== this.values.length ||
       values.some((v, i) => v !== this.values[i]);
     if (changed) {
-      this.root.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+      this.root.getAnimations?.({ subtree: true }).forEach((a) => a.cancel());
       const length = Math.ceil(values.length / WIDTH) * WIDTH;
       const desired: HTMLElement[] = [];
       for (let i = 0; i < length; i++) {
@@ -109,7 +110,7 @@ export class BoardView {
             digit = document.createElement("span");
             digit.className = "digit";
             digit.setAttribute("aria-hidden", "true");
-            node.replaceChildren(digit);
+            replaceChildren(node, digit);
           }
           if (digit.textContent !== String(value))
             digit.textContent = String(value);

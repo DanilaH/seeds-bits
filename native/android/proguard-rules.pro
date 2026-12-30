@@ -17,3 +17,4 @@
 -keep class **.SeedsFeedbackPlugin { *; }
 
 -keep class **.SeedsAppearancePlugin { *; }
+-keep class **.SeedsStartupPlugin { *; }

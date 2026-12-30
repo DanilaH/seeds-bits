@@ -1,3 +1,5 @@
+import { lastItem } from "./webview-compat";
+import { randomSeed } from "./local-random";
 import catalog from "./classic-catalog.json" with { type: "json" };
 import { classic, newSession, type Session } from "./core";
 
@@ -44,7 +46,7 @@ export function readClassicDeals(value: unknown): ClassicDeals | undefined {
   };
 }
 export function newClassicDeals(
-  seed = crypto.getRandomValues(new Uint32Array(1))[0],
+  seed = randomSeed(),
 ): ClassicDeals {
   return { version: 1, seed: seed >>> 0, bag: [], recent: [] };
 }
@@ -80,7 +82,7 @@ function refill(state: ClassicDeals) {
     }),
   );
   let previous = state.recent.length
-    ? catalog[state.recent.at(-1)!].family
+    ? catalog[lastItem(state.recent)!].family
     : undefined;
   while ([...groups.values()].some((ids) => ids.length)) {
     const order = shuffle([...families], state);
