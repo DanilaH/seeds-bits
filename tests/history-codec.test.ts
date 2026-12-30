@@ -118,9 +118,9 @@ test("all hundred unfinished notebooks fit comfortably and every snapshot surviv
   expect(restored.sessions).toEqual(p.sessions);
   expect(packed.length).toBeLessThan(legacy.length * 0.3);
   expect(packed.length).toBeLessThan(1_500_000);
-  mkdirSync("docs/releases/0.5.2-evidence", { recursive: true });
+  mkdirSync("test-results/history-codec", { recursive: true });
   writeFileSync(
-    "docs/releases/0.5.2-evidence/compact-history.json",
+    "test-results/history-codec/compact-history.json",
     JSON.stringify(
       {
         legacyChars: legacy.length,
