@@ -14,3 +14,14 @@ export function replaceChildren(element: Element, ...nodes: Node[]) {
     element.append(...nodes);
   }
 }
+
+// Animation.finished can reject on cancellation and is absent in early
+// WebViews. As with allSettled, cleanup must run in either case.
+export function settleAnimations(animations: readonly Animation[]) {
+  const finished = animations.map((animation) => animation.finished);
+  if (typeof Promise.allSettled === "function")
+    return Promise.allSettled(finished);
+  return Promise.all(
+    finished.map((effect) => Promise.resolve(effect).catch(() => undefined)),
+  );
+}

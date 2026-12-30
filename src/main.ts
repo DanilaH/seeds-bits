@@ -1,5 +1,5 @@
 import { bootPhase, observeEntry } from "./startup";
-import { hasOwn, lastItem, replaceChildren } from "./webview-compat";
+import { hasOwn, lastItem, replaceChildren, settleAnimations } from "./webview-compat";
 import { localId } from "./local-random";
 import {optionalResult, optionalSingleFlight} from "./optional-service";
 import { syncGameAppearance } from "./appearance";
@@ -1727,7 +1727,7 @@ function eraseFeelPair(indices: readonly number[]) {
     return;
   }
   eraseLayer = layer;
-  void Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+  void settleAnimations(animations).then(() => {
     layer.remove();
     if (eraseLayer === layer) eraseLayer = undefined;
   });

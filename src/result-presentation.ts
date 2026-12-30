@@ -1,3 +1,4 @@
+import { settleAnimations } from "./webview-compat";
 import { t } from "./i18n";
 import { icon } from "./icons";
 import { OwnedDomMotion } from "./dom-motion";
@@ -187,6 +188,6 @@ export function celebrateResult(
     owner.cancelAll();
     burst.remove();
   };
-  const finished = Promise.allSettled(animations.map((a) => a.finished)).then(() => { burst.remove(); });
+  const finished = settleAnimations(animations).then(() => { burst.remove(); });
   return Object.assign(clear, {finished});
 }

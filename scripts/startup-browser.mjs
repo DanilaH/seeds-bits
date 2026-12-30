@@ -67,7 +67,10 @@ async function scenario(fault) {
         };
       if (fault === "legacy") {
         Object.defineProperty(crypto, "randomUUID", { value: undefined });
+        const supports = CSS.supports.bind(CSS);
+        CSS.supports = (...args) => args[1] !== "1cqw" && supports(...args);
         delete Object.hasOwn;
+        delete Promise.allSettled;
         delete Array.prototype.at;
         delete String.prototype.replaceAll;
         delete Element.prototype.replaceChildren;
@@ -146,6 +149,23 @@ async function scenario(fault) {
         (await marks()).filter((m) => m.stage === "ready").length,
         1,
       );
+      if (fault === "legacy") {
+        for (const [a, b] of [
+          [8, 17],
+          [9, 11],
+          [7, 14],
+        ]) {
+          await button(a).tap();
+          await button(b).tap();
+          // Pair feedback briefly owns the live hit targets.
+          await page.waitForTimeout(400);
+        }
+        await page.locator("#win").waitFor({ state: "visible" });
+        await page.locator("#play-again").click();
+        await page.waitForFunction(
+          () => document.querySelector("#win")?.hidden,
+        );
+      }
     } else assert.deepEqual(await marks(), []);
     assert.deepEqual(errors, []);
   } finally {

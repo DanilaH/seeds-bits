@@ -37,7 +37,15 @@ export class BoardView {
     const scale = Math.hypot(transform.c, transform.d) || 1;
     const height = range.getBoundingClientRect().height / scale;
     if (!height) return;
-    const row = Math.ceil(height + 4 - 0.01) + "px";
+    const minimum = Math.ceil(height + 4 - 0.01);
+    if (!CSS.supports("width", "1cqw")) {
+      // Pre-container-unit WebViews otherwise collapse the rows to line height.
+      const size = Math.max(minimum, this.root.clientWidth / WIDTH) + "px";
+      if (this.root.style.getPropertyValue("--board-row") !== size)
+        this.root.style.setProperty("--board-row", size);
+      return;
+    }
+    const row = minimum + "px";
     if (this.root.style.getPropertyValue("--board-digit-row") !== row)
       this.root.style.setProperty("--board-digit-row", row);
   }

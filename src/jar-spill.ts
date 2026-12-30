@@ -1,3 +1,4 @@
+import { settleAnimations } from "./webview-compat";
 import {OwnedDomMotion} from "./dom-motion";
 
 /** One owned, finite spill on the visible, durably earned jar. No grant. */
@@ -66,7 +67,7 @@ export class JarSpill {
       const a=this.owner.animate(grain,frames,{duration:seconds*1000,delay:70+i%3*45+Math.floor(i/3)*5,easing:"linear",fill:"backwards"});
       if(a){animations.push(a);void a.finished.then(()=>grain.remove(),()=>grain.remove());}
     }
-    return Promise.allSettled(animations.map(a=>a.finished)).then(()=>{
+    return settleAnimations(animations).then(()=>{
       layer.remove();
       if (this.layer===layer) this.layer=undefined;
     });

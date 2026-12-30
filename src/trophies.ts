@@ -1,3 +1,4 @@
+import { settleAnimations } from "./webview-compat";
 import { plural, t, word } from "./i18n";
 import { icon, monthEmblem } from "./icons";
 
@@ -161,6 +162,6 @@ export function celebrateTrophy(
     animations.forEach((a) => a.cancel());
     layer.remove();
   };
-  const finished = Promise.allSettled(animations.map(a => a.finished)).then(() => { layer.remove(); });
+  const finished = settleAnimations(animations).then(() => { layer.remove(); });
   return Object.assign(clear, {finished});
 }

@@ -280,3 +280,15 @@
     font-size: 18px;
   }
 }
+
+/* Android 10's bundled WebView predates dynamic viewport units. Without an
+   explicit height a flex dialog can collapse to zero on the second launch. */
+@supports not (height: 100dvh) {
+  :root { --shell-height: calc(100vh - var(--ad-reserve)); }
+  #app .game, #dialog[open] {
+    height: var(--shell-height);
+    max-height: var(--shell-height);
+  }
+  #dialog[open] { top: 0; bottom: auto; overflow-y: auto; }
+  #banner-viewport { top: 0; right: 0; bottom: 0; left: 0; }
+}
