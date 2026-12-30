@@ -17,6 +17,9 @@ async function data(page:Page){return page.evaluate(k=>JSON.parse(localStorage.g
 async function preview(page:Page){await page.locator("#magnet").click();await expect(page.locator("#hint-offer")).toBeVisible();await expect(page.locator("#help-offer-copy")).toContainText("2 хода");}
 test("M01/07/08/12/13: preview is reversible; demo, Undo, replay and ordinary completion",async({page})=>{
   await position(page);
+  // This fixture has no pairs. Wait for the entry observation (#54) to be
+  // saved before taking the snapshot, keeping the full cancellation check.
+  await expect.poll(async () => (await data(page)).meta.attempts.classic.classicAdd?.shown).toBe(true);
   // The first durable write may flush this launch's engagement session count.
   // Cancellation must preserve the board, attempts, stock and earned rewards.
   const cancelState=async()=>{const p=await data(page);delete p.meta.engagement;return p;};
