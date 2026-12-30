@@ -15,3 +15,6 @@
 -keepnames class io.appmetrica.analytics.AppMetrica
 
 -keep class **.SeedsFeedbackPlugin { *; }
+
+-keep class **.SeedsAppearancePlugin { *; }
+-keep class **.SeedsStartupPlugin { *; }

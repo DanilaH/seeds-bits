@@ -1,0 +1,122 @@
+{
+  "source": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+  "runtimeSource": "204145f4956d9f56b508eec05dae75db1cec103e",
+  "run": 46297859699,
+  "attempt": 2,
+  "job": 141461480943,
+  "artifact": 15327185474,
+  "physicalPhone": false,
+  "status": "PASS",
+  "recoveryTrials": 3,
+  "profileYears": [
+    1,
+    3,
+    5
+  ],
+  "upgrades": {
+    "upgrade12108": {
+      "from": 12108,
+      "source": "e592866145b0c2f537f01d21fb62a0e9e471d5e4",
+      "histories": true,
+      "assignments": true,
+      "wallet": 999,
+      "receipts": 2048,
+      "temporaryCommonCertificate": true,
+      "atomicBackupRecovery": true
+    },
+    "upgrade12109": {
+      "from": 12109,
+      "to": 12114,
+      "histories": true,
+      "wallet": 999,
+      "receipts": 2048,
+      "pins": true,
+      "legacyOptOut": true,
+      "legacyCustomTimeRetained": true,
+      "temporaryCommonCertificate": true
+    },
+    "upgrade12110": {
+      "from": 12110,
+      "to": 12114,
+      "histories": true,
+      "wallet": 999,
+      "receipts": 2048,
+      "pins": true,
+      "legacyOptOut": true,
+      "legacyCustomTimeRetained": true,
+      "temporaryCommonCertificate": true
+    },
+    "upgrade12111": {
+      "from": 12111,
+      "to": 12114,
+      "histories": true,
+      "wallet": 999,
+      "receipts": 2048,
+      "pins": true,
+      "legacyOptOut": true,
+      "legacyCustomTimeRetained": true,
+      "temporaryCommonCertificate": true
+    },
+    "upgrade12112": {
+      "from": 12112,
+      "to": 12114,
+      "histories": true,
+      "wallet": 999,
+      "receipts": 2048,
+      "pins": true,
+      "legacyOptOut": true,
+      "legacyCustomTimeRetained": true,
+      "temporaryCommonCertificate": true
+    }
+  },
+  "permissions": [
+    {
+      "requested": false,
+      "actual": false
+    },
+    {
+      "requested": true,
+      "actual": true
+    },
+    {
+      "requested": false,
+      "actual": false
+    }
+  ],
+  "timezones": [
+    {
+      "requested": "Pacific/Kiritimati",
+      "zone": "Pacific/Kiritimati",
+      "nativeDay": "2026-11-30",
+      "active": "daily-v1-2026-11-30"
+    },
+    {
+      "requested": "America/Los_Angeles",
+      "zone": "America/Los_Angeles",
+      "nativeDay": "2026-11-29",
+      "active": "daily-v1-2026-11-29"
+    },
+    {
+      "requested": "Etc/GMT+12",
+      "zone": "Etc/GMT+12",
+      "nativeDay": "2026-11-29",
+      "active": "daily-v1-2026-11-29"
+    }
+  ],
+  "notificationEntry": {
+    "fromBackground": true,
+    "expectedDay": "2026-11-29",
+    "active": "daily-v1-2026-11-29",
+    "priorBoardPreserved": true
+  },
+  "reboot": {
+    "actualEmulatorReboot": true,
+    "kernelUptimeReset": true,
+    "retained": true,
+    "offline": true,
+    "foregroundAndFocus": true
+  },
+  "nativeWebViewReloads": 10,
+  "classicForceStopRecords": 20,
+  "remainingRegression": "PASS final tutorial50, final-ui49, absence-reminders, appearance, content/reach-values, Core Feel, native taps, pair/wave/hint/board regressions; full job SUCCESS"
+}

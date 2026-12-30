@@ -1,0 +1,26 @@
+{
+  "source": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+  "runtimeSource": "204145f4956d9f56b508eec05dae75db1cec103e",
+  "run": 46297864238,
+  "job": 141455919908,
+  "artifact": 15324318421,
+  "method": "unmodified production Java source compiled with deterministic SDK/Android doubles",
+  "fullHarnessPassed": 68,
+  "results": [
+    {
+      "case": "RV51_review_blocks_native_ad",
+      "passed": true,
+      "detail": "no ad opportunity/cooldown change"
+    },
+    {
+      "case": "RV51_diagnostics_native_dispatch",
+      "passed": true,
+      "detail": "all four review phases reach the actual native analytics dispatch"
+    },
+    {
+      "case": "RV51_no_rating_or_impression_claim",
+      "passed": true,
+      "detail": "completion cannot register an inferred rating or impression"
+    }
+  ]
+}

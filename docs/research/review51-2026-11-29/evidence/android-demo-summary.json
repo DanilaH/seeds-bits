@@ -1,0 +1,17 @@
+{
+  "source": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+  "runtimeSource": "204145f4956d9f56b508eec05dae75db1cec103e",
+  "run": 46297859699,
+  "job": 141457319551,
+  "artifact": 15324902994,
+  "scope": "Yandex demo SDK regression; not a RuStore review form observation",
+  "status": "PASS",
+  "physicalPhone": false,
+  "videoSeconds": 257.548,
+  "observations": 91,
+  "expectedDrawFrames": 7680,
+  "hiddenFrames": 0,
+  "movedFrames": 0,
+  "fullscreenShowCalls": 2,
+  "lastFullscreenStatus": "closed"
+}

@@ -10,7 +10,7 @@ const path = "android/app/build.gradle";
 const storeRelease = process.env.SEEDS_BUILD_FLAVOR === "release";
 const appId = storeRelease
   ? "com.seedsbits.game"
-  : "com.seedsbits.game.preview";
+  : process.env.SEEDS_HELP_QA === "1" ? "com.seedsbits.game.assistqa" : "com.seedsbits.game.preview";
 const version = JSON.parse(readFileSync("package.json", "utf8")).version;
 const [major, minor, patch] = version.split(".").map(Number);
 const build = Number(process.env.GITHUB_RUN_NUMBER || 1);
@@ -18,7 +18,7 @@ if (
   ![major, minor, patch].every(Number.isSafeInteger) ||
   minor > 9 ||
   patch > 99 ||
-  build > 999
+  (storeRelease && build > 999)
 )
   throw Error("Version/build outside Android version-code range");
 const versionCode = storeRelease
@@ -49,9 +49,18 @@ for (const [name, value] of Object.entries(values)) {
   )
     throw Error("Invalid format: " + name);
 }
+// Preview builds never send QA traffic into the release counter implicitly.
+const qaKey = (process.env.APPMETRICA_QA_API_KEY || "").trim();
+if (qaKey && !/^[0-9a-f-]{36}$/i.test(qaKey))
+  throw Error("Invalid format: APPMETRICA_QA_API_KEY");
+if (!storeRelease) values.APPMETRICA_API_KEY = qaKey;
 const test = process.env.ADS_MODE !== "live";
 if (storeRelease && (test || process.env.REQUIRE_MOBILE_CONFIG !== "true"))
   throw Error("Store builds require checked live configuration");
+if (storeRelease && new Set([values.YANDEX_BANNER_AD_UNIT_ID, values.YANDEX_INTERSTITIAL_AD_UNIT_ID, values.YANDEX_REWARDED_AD_UNIT_ID]).size !== 3)
+  throw Error("Store builds require distinct placement IDs");
+if (storeRelease && process.env.VITE_SEEDS_FIRST_SESSION === "0")
+  throw Error("Store builds require the owner-approved first notebook entry");
 let gradle = readFileSync(path, "utf8")
   .replace(/versionCode \d+/, `versionCode ${versionCode}`)
   .replace(/versionName "[^"]+"/, `versionName "${version}"`);
@@ -82,9 +91,13 @@ mkdirSync(java, { recursive: true });
 for (const name of [
   "MainActivity",
   "SeedsApplication",
+  "SeedsStartup",
+  "SeedsStartupPlugin",
+  "SeedsInstallStore",
   "SeedsMonetizationPlugin",
   "SeedsEngagementPlugin",
   "SeedsFeedbackPlugin",
+  "SeedsAppearancePlugin",
   "SeedsDailyReminder",
   "SeedsAdRevenue",
 ]) {
@@ -96,6 +109,14 @@ for (const name of [
 }
 const rootGradle = "android/build.gradle";
 let rootScript = readFileSync(rootGradle, "utf8");
+// CI egress can be rate-limited by repo.maven.apache.org (HTTP 429).
+// Same Maven Central coordinates, via the mirror documented by Google Cloud:
+// https://docs.cloud.google.com/docs/buildpacks/java#google_cloud_hosted_maven_central_mirror
+if (process.env.SEEDS_MAVEN_CENTRAL_MIRROR === "google")
+  rootScript = rootScript.replaceAll(
+    "mavenCentral()",
+    'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }',
+  );
 if (!rootScript.includes("maven-rustore-exposed"))
   rootScript = rootScript.replace(
     /repositories \{/g,
@@ -106,13 +127,27 @@ copyFileSync(
   "native/android/notification-icon.xml",
   "android/app/src/main/res/drawable/ic_seed_notification.xml",
 );
+const channels = JSON.parse(readFileSync("src/distribution-channels.json", "utf8")).channels;
+const artifactChannel = process.env.SEEDS_ARTIFACT_CHANNEL || "unknown";
+if (artifactChannel !== "unknown" && !channels.some(channel => channel.surface === "android" && channel.id === artifactChannel))
+  throw Error("Unknown Android artifact channel");
 const xmlPath = "android/app/src/main/res/values/seeds-services.xml";
 const escape = (s) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 writeFileSync(
   xmlPath,
-  `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n<string name="appmetrica_api_key" translatable="false">${escape(values.APPMETRICA_API_KEY)}</string>\n<string name="yandex_banner_id" translatable="false">${escape(values.YANDEX_BANNER_AD_UNIT_ID || (test ? "demo-banner-yandex" : ""))}</string>\n<string name="yandex_interstitial_id" translatable="false">${escape(values.YANDEX_INTERSTITIAL_AD_UNIT_ID)}</string>\n<string name="yandex_rewarded_id" translatable="false">${escape(values.YANDEX_REWARDED_AD_UNIT_ID)}</string>\n<bool name="ads_test_mode">${test}</bool>\n</resources>\n`,
+  `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n<string name="appmetrica_api_key" translatable="false">${escape(values.APPMETRICA_API_KEY)}</string>\n<string name="yandex_banner_id" translatable="false">${escape(values.YANDEX_BANNER_AD_UNIT_ID || (test ? "demo-banner-yandex" : ""))}</string>\n<string name="yandex_interstitial_id" translatable="false">${escape(values.YANDEX_INTERSTITIAL_AD_UNIT_ID)}</string>\n<string name="yandex_rewarded_id" translatable="false">${escape(values.YANDEX_REWARDED_AD_UNIT_ID)}</string>\n<string name="artifact_channel" translatable="false">${escape(artifactChannel)}</string>\n<string name="analytics_channel" translatable="false">${storeRelease ? "release" : "preview"}</string>\n<bool name="ads_test_mode">${test}</bool>\n</resources>\n`,
 );
+const languagePack = JSON.parse(readFileSync("src/i18n/launch-copy.json", "utf8"));
+const activeLocales = ["ru","en","es","tr","pt-BR"];
+const reminderData = Object.fromEntries(activeLocales.map(locale => [locale,{
+  ...Object.fromEntries(Object.entries(languagePack.messages)
+    .filter(([key])=>key.startsWith("notification."))
+    .map(([key, message])=>[key.slice("notification.".length),message[locale]])),
+  milestone:languagePack.plurals["notification.milestone"][locale],
+}]));
+mkdirSync("android/app/src/main/res/raw",{recursive:true});
+writeFileSync("android/app/src/main/res/raw/seeds_notification_copy.json",JSON.stringify(reminderData));
 const manifestPath = "android/app/src/main/AndroidManifest.xml";
 let manifest = readFileSync(manifestPath, "utf8");
 if (!manifest.includes('android:name=".SeedsApplication"'))
@@ -129,6 +164,19 @@ manifest = manifest.replace(
   'android:allowBackup="true"',
   'android:allowBackup="false"',
 );
+function setAndroidAttribute(tag, name, value) {
+  const attribute = new RegExp(`\\s+android:${name}="[^"]*"`);
+  const declaration = ` android:${name}="${value}"`;
+  return attribute.test(tag)
+    ? tag.replace(attribute, declaration)
+    : tag.replace(/^<\w+/, "$&" + declaration);
+}
+const mainActivity = /<activity\b(?=[^>]*\bandroid:name="\.MainActivity")[^>]*>/;
+if (!mainActivity.test(manifest)) throw Error("Android MainActivity is missing from the manifest");
+manifest = manifest
+  // Android uses the game category when applying large-screen orientation rules.
+  .replace(/<application\b[^>]*>/, tag => setAndroidAttribute(tag, "appCategory", "game"))
+  .replace(mainActivity, tag => setAndroidAttribute(tag, "screenOrientation", "portrait"));
 if (storeRelease && !manifest.includes("android:usesCleartextTraffic="))
   manifest = manifest.replace(
     "<application",

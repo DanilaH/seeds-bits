@@ -43,6 +43,23 @@ public class FeedbackHarness {
   Build.VERSION.SDK_INT=24;config(p,11,true);pulse(p,11,"win");check("F14_api24_waveform",v.legacy!=null&&v.legacy.length>2);
   Build.VERSION.SDK_INT=35;config(p,12,true);v.fail=true;PluginCall c=pulse(p,12,"pair");config(p,13,false);check("F15_motor_failure_does_not_break_game",c.resolved);v.fail=false;
   config(p,14,true);p.handleOnDestroy();p.handleOnResume();n=v.pulses;SystemClock.now+=500;pulse(p,14,"win");check("F16_destroy_drops_late_callbacks",v.pulses==n);
+  p=new SeedsFeedbackPlugin();v=p.context.v;Build.VERSION.SDK_INT=35;config(p,15,true);pulse(p,15,"full");check("F17_full_jar_three_contacts",java.util.Arrays.equals(v.last.timing,new long[]{0,26,64,30,46,18})&&java.util.Arrays.equals(v.last.amp,new int[]{0,220,0,250,0,170}));
+  n=v.pulses;SystemClock.now+=100;pulse(p,15,"land");check("F18_full_jar_protects_spill_rhythm",v.pulses==n);config(p,16,false);check("F19_full_jar_opt_out_cancels",v.cancels>0);
+  config(p,17,true);pulse(p,17,"task");check("F20_task_two_soft_contacts",java.util.Arrays.equals(v.last.timing,new long[]{0,18,35,24})&&v.last.amp[1]==155);
+  config(p,18,true);pulse(p,18,"page");check("F21_page_distinct_two_contacts",java.util.Arrays.equals(v.last.timing,new long[]{0,26,38,42})&&v.last.amp[3]==235);
+  config(p,19,true);pulse(p,19,"book");check("F22_book_three_contacts",java.util.Arrays.equals(v.last.timing,new long[]{0,30,42,38,52,54}));
+  n=v.pulses;SystemClock.now+=100;pulse(p,19,"land");check("F23_book_protects_celebration",v.pulses==n);config(p,20,false);pulse(p,19,"book");check("F24_book_cancel_barrier",v.pulses==n);
+  config(p,21,true);pulse(p,21,"button");n=v.pulses;pulse(p,21,"deal");check("F25_deal_replaces_button_with_three_soft_contacts",v.pulses==n+1&&java.util.Arrays.equals(v.last.timing,new long[]{0,10,20,14,24,18})&&java.util.Arrays.equals(v.last.amp,new int[]{0,120,0,150,0,190}));
+  config(p,22,true);pulse(p,22,"feel-select");int select=v.last.amplitude;
+  SystemClock.now+=24;pulse(p,22,"feel-pair");int pair=v.last.amplitude;
+  SystemClock.now+=45;pulse(p,22,"feel-row");
+  check("F26_pilot_strength_tracks_the_move",select==75&&pair==157&&v.last.amplitude==195);
+  config(p,23,true);pulse(p,23,"feel-rows");
+  check("F27_pilot_double_row_has_two_contacts",java.util.Arrays.equals(v.last.timing,new long[]{0,17,27,23})&&v.last.amp[1]<v.last.amp[3]);
+  n=v.pulses;SystemClock.now+=44;pulse(p,23,"feel-select");
+  config(p,24,false);pulse(p,23,"feel-row");
+  check("F28_pilot_protection_and_opt_out_drop_pulses",v.pulses==n);
+
  }
 }''')
  files=[str(p)for p in (root/'src').rglob('*.java')]

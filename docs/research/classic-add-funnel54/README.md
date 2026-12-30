@@ -1,0 +1,12 @@
+# Issue #54 — Classic Add observation (candidate)
+Base: production runtime 1.1.4 / 1104101, release HEAD 2f2598d98cf46ed99b58eddae32c783a9c91c1fc. Kit 1147f902bb0ea7861a19e2f770066fc00fd6a33b; FTUE diagnostic and existing durable journal. Prior evidence 10/11 is owner-provided 1.1.2 conditional cohort, raw CSV not independently checked. No new competitor feature.
+
+## Semantics
+- First Classic = first actual entry into Classic from a positively established clean-profile opening route; dormant Classic generated at boot is not entry. Existing profiles without the new marker are unknown, not fresh. A new attempt ID after first entry is later. Upgrades preserve existing IDs.
+- An episode is a distinct eligible board reached by an accepted board transition or first visible restoration. Reload/render preserves its ID and displayed bit; Undo or a consecutive Add without pairs is a new episode. Eligibility uses the existing rules and MAX_CELLS. No changes to rules, cards, text, layout, paused flags, rewards, or SDK configuration.
+- classic_add_available: mode/task/attempt/episode, classic_attempt_kind, difficulty, add_ordinal, remaining, source. classic_add_prompt_shown: same identity, variant=existing, prompt_surface=card/footer, two frames followed by foreground/modal/geometry/hit checks; not human attention. classic_add_success: previous episode, added, pairs_after, ordinal. Dispatch only through successfully committed snapshots. Pending runtime proof checks accepted board in saved current/history; a failed Add write followed by durable Undo cannot certify success. The existing journal is bounded and event_id allows dedup.
+- Existing first_no_moves unchanged. No user identity beyond existing attempt IDs; no board content or raw saves in analytics. Local native ACK is not dashboard delivery.
+- New telemetry must be reviewed in privacy/data documentation before a future publication. No store or live config change in this PR.
+## Acceptance remaining
+Unit / browser / actual Java dispatch harness run by project CI. The browser test uses a diagnostic historical double-Add field, not a live first-player observation. Android screen recording and physical-device/human visibility, dashboard arrival, and live outcome still require separate evidence. Until visibility defect is demonstrated, A1 enhancement is deferred. Analyze all eligible attempts, dedup event_id; fixed 24h/7d windows and version/build/cohort, separate first/later/unknown. No causal improvement claim.
+KIT IMPACT: REUSE. No source inventory change.

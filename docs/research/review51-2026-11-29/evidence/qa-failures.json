@@ -1,0 +1,90 @@
+{
+  "failures": [
+    {
+      "run": 46289965415,
+      "demoJob": 141432924550,
+      "offlineJob": 141432924556,
+      "source": "5b0d5cbc1dc5a60f7ae34b51faa22184a92b43c5",
+      "reason": "QA driver did not establish complete boot/focused eligible game and native SDK entry; no passing negative SDK claim",
+      "fix": "QA preconditions and failure diagnostics only; runtime unchanged"
+    },
+    {
+      "run": 46291632825,
+      "demoJob": 141438054539,
+      "artifact": 15322577895,
+      "source": "81a8977d81be25df64f79e9c5c11235f66958282",
+      "reason": "Home navigation checked synchronously before asynchronous dialog opened; preceding actual SDK result was not_installed/RuStoreNotInstalledException, saved attempts=0 and completed=1",
+      "fix": "Await actual menu; add explicit saved win assertions in ee5d723; runtime unchanged"
+    },
+    {
+      "run": 46293985862,
+      "job": 141445387934,
+      "artifact": 15323770641,
+      "source": "d6ed6103e010170417bf988a6dcf6070ae7cb32b",
+      "reason": "ENVIRONMENT_DNS_UNAVAILABLE: emulator guest failed DNS prerequisite before actual SDK or game scenarios",
+      "fix": "Rerun only demo job at the same source, preserve network gate and first failure evidence"
+    },
+    {
+      "run": 46293985862,
+      "job": 141445387953,
+      "artifact": 15324431528,
+      "source": "d6ed6103e010170417bf988a6dcf6070ae7cb32b",
+      "reason": "Reminder was not rescheduled after actual emulator reboot; actual SDK negative, 3 recovery cases, 1/3/5-year profiles and upgrades/permissions/timezones passed before this assertion",
+      "cause": "UNKNOWN; no reminder policy changes in task51",
+      "nextCheck": "Exact-source repeat; if repeated, capture settings/permission/BOOT_COMPLETED receiver/alarm dump after reboot; retain first failure, do not relax scheduler assertion"
+    },
+    {
+      "run": 46293985862,
+      "attempt": 2,
+      "job": 141450967639,
+      "artifact": 15323819996,
+      "source": "d6ed6103e010170417bf988a6dcf6070ae7cb32b",
+      "reason": "Demo creative has not provided an SDK dismissal; repeated uiautomator XML read failures. Guest DNS and both actual RuStore negative cases passed first",
+      "cause": "UNKNOWN; SDK creative dismissal is separate from review callbacks; no ad policy/forced close change",
+      "nextCheck": "Exact-source failed Android jobs rerun as attempt3; retain initial failure and diagnostics"
+    },
+    {
+      "run": 46297859699,
+      "job": 141457319494,
+      "artifact": 15325645884,
+      "source": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+      "reason": "adb device offline after 1/3/5-year profiles; native preferences read, cleanup force-stop and screenshot commands failed at transport level before remaining upgrade/reboot gates",
+      "cause": "ADB transport unavailable; underlying host/emulator cause UNKNOWN",
+      "nextCheck": "Exact-source offline-only rerun on a fresh CI emulator; do not change game or relax assertions"
+    }
+  ],
+  "earlierFailuresRetained": true,
+  "passingEvidence": "see real-sdk/CI report for final run; failures do not count as acceptance",
+  "baseRuntimeSource": "5b0d5cbc1dc5a60f7ae34b51faa22184a92b43c5",
+  "fixedDriverSource": "ee5d723469779137668682da610da194e735d878",
+  "deliverySource": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+  "intermediateRun": {
+    "source": "ee5d723469779137668682da610da194e735d878",
+    "run": 46292865522,
+    "negativeSDKCases": "both completed PASS; not_installed and unauthorized",
+    "fullRegression": "cancelled after superseding native diagnostic allowlist fix; not counted as final acceptance"
+  },
+  "runtimeSource": "204145f4956d9f56b508eec05dae75db1cec103e",
+  "releaseAuditFix": {
+    "preFix": "d6ed6103e010170417bf988a6dcf6070ae7cb32b",
+    "runtime": "204145f4956d9f56b508eec05dae75db1cec103e",
+    "qaOnly": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+    "reason": "R8 original core exception names absent in optimized APK; typed mapping. Worker configuration could run before queued UI launch; serialize snapshot on UI and test queued interleaving. QA now records installed APK SHA/version and passive reboot diagnostics."
+  },
+  "finalOutcome": {
+    "source": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+    "allSixProjectWorkflows": "SUCCESS",
+    "offlineRetry": {
+      "job": 141461480943,
+      "artifact": 15327185474,
+      "result": "PASS including actual reboot and 10 WebView reloads"
+    },
+    "demo": {
+      "job": 141457319551,
+      "artifact": 15324902994,
+      "result": "PASS; both real RuStore negatives + actual ad SDK close/banner regression"
+    },
+    "originalRebootAndCreativeCauses": "UNKNOWN; not reproduced in complete final-source acceptance; no notification/ad policy or assertion relaxed",
+    "originalTransportCause": "ADB offline observed; underlying emulator/host cause UNKNOWN"
+  }
+}

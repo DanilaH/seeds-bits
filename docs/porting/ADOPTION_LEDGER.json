@@ -1,0 +1,1505 @@
+{
+  "schema": "consumer-adoption-ledger-v1",
+  "consumer": "DanilaH/seeds-bits",
+  "consumerCommit": "7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b",
+  "sourceInventory": "https://github.com/DanilaH/mini-games-kit/blob/0e4cb526883a30ab52f42067669665a31c1ee587/research/games/seeds/porting/SOURCE_FEATURES.json",
+  "scope": "Первая сверка по раннему плюсу, тупику, подсказке и связанным вариантам. MATCH относится к конкретному наблюдаемому свойству, а не к полному совпадению сессии Android. Следующие три записи проверены на 2e7f30f5407aa00ec6ec766ec0b5f0a166eec338 и описывают доступность объяснения. Старые 33 строки сохраняют свои исходные привязки. Обновление PR #9: первый сеанс — test-only локальная адаптация; исходные source feature PARTIAL и пробелы наблюдения оригиналов сохранены.",
+  "roadmap": "./2026-11-20/ROADMAP.md",
+  "features": [
+    {
+      "id": "eb-add-order",
+      "parity": "MATCH",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "core.ts:addNumbers дописывает board.filter(Boolean) после логического конца.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "tutorial_step_5_description",
+      "nextAction": "Сравнить поле с внутренними и хвостовыми пустотами в оригинале.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ],
+      "consumerTest": "../../e2e/porting-classic-add.spec.ts"
+    },
+    {
+      "id": "eb-add-shuffle-remaining",
+      "parity": "MISSING",
+      "status": "RESEARCHED",
+      "currentImplementation": "Классика всегда сохраняет порядок.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/help-config.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/shuffle-lab.ts"
+      ],
+      "sourceLocator": "tutorial_step_5_description_remaining_numbers",
+      "nextAction": "Записать несколько прибавок с различимыми остатками и установить вариант обучения.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-add-random",
+      "parity": "UNKNOWN",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "Наша выдача копирует ровно оставшийся состав.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "tutorial_step_5_description_more_numbers",
+      "nextAction": "Сравнить мультимножества до и после, не приписывать генерацию новых значений одному тексту.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-add-budget",
+      "parity": "MISSING",
+      "status": "RESEARCHED",
+      "currentImplementation": "Счётчик additions хранит число использований. При наличии свободной ёмкости как шестое, так и седьмое добавление работают.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "balance.MaxAddForBoard",
+      "nextAction": "На чистой установке записать пополнение/сброс счётчика на границе этапов, затем дойти до нуля.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ],
+      "consumerTest": "../../e2e/porting-classic-add.spec.ts"
+    },
+    {
+      "id": "eb-early-add",
+      "parity": "MISSING",
+      "status": "RESEARCHED",
+      "currentImplementation": "Обработчик add() отклоняет попытку при любой доступной паре.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "missed_pairs_popup_body_one; _showMissedPairsPopupAfterAddAnimation; MissedPairsPopup",
+      "nextAction": "При явно видимой паре нажать плюс и записать поле, момент сообщения и оба счётчика.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ],
+      "consumerTest": "../../e2e/porting-classic-add.spec.ts"
+    },
+    {
+      "id": "eb-missed-pair-count",
+      "parity": "PARTIAL",
+      "status": "RESEARCHED",
+      "currentImplementation": "Игра сообщает, что на поле ещё есть пары, без вывода количества в этой ветке.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "missed_pairs_popup_body_one; missed_pairs_popup_body_many",
+      "nextAction": "Сравнить состояния с одной и несколькими парами.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-undo-plus",
+      "parity": "PARTIAL",
+      "status": "RESEARCHED",
+      "currentImplementation": "Общая «Отмена» возвращает снимок после разрешённого Add. Отдельного диалога раннего плюса нет.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "missed_pairs_popup_button_undo; CloseMissedPairsPopup",
+      "nextAction": "Проверить доску, запас плюсов и подсказок до/после отмены и после перезапуска.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-add-preview",
+      "parity": "MISSING",
+      "status": "RESEARCHED",
+      "currentImplementation": "До нажатия показано количество цифр, после нажатия — анимация появления.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "gamescreen_preview_description",
+      "nextAction": "Снять вызов и отмену предпросмотра, установить его режим и стоимость.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-end-result",
+      "parity": "MISSING",
+      "status": "RESEARCHED",
+      "currentImplementation": "В классике пустое поле даёт результат. Тупик предлагает Add. Предел размера предлагает отмену/новую партию.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "game_screen_no_more_moves_button2; no_moves_button_end",
+      "nextAction": "Захватить непустую доску без пар при нуле плюсов и экран отказа от продолжения.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-revive-plus",
+      "parity": "MISSING",
+      "status": "RESEARCHED",
+      "currentImplementation": "В обычной классике нет запаса плюсов, который можно докупить или пополнить.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "no_moves_button_get_plus; no_moves_button_get_pluses; GetSecondChanceAddsCount; SecondChanceRewardedCallback",
+      "nextAction": "Отдельно проверить число до/после, отказ, офлайн и возможное видео в этой сборке.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-revive-shuffle",
+      "parity": "MISSING",
+      "status": "RESEARCHED",
+      "currentImplementation": "QA Shuffle находится на паузе. В обычном результате такого действия нет.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/help-config.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/shuffle-lab.ts"
+      ],
+      "sourceLocator": "game_over_button_ad; shuffle_free; balance.AllowGameOverShuffles",
+      "nextAction": "Установить доступность и цену по состоянию интерфейса. Проверить состав цифр и число пар после.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-vip-offer",
+      "parity": "MISSING",
+      "status": "RESEARCHED",
+      "currentImplementation": "В текущей классике такого пути нет.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "second_chance_vip_description_get",
+      "nextAction": "Зафиксировать экран на аккаунте без VIP, если он появляется. Scope и оффер изначально неизвестны.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-vip-revive",
+      "parity": "MISSING",
+      "status": "RESEARCHED",
+      "currentImplementation": "Публичная классика не предлагает VIP-бустер.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "second_chance_vip_description_available",
+      "nextAction": "Достаточно легально доступной записи соответствующего состояния, покупка не требуется.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-hint-empty",
+      "parity": "PARTIAL",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "render() отключает обычную подсказку при нуле пар и сообщает, что нужно добавить цифры.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/hint-budget.ts"
+      ],
+      "sourceLocator": "game_screen_tooltip_no_pairs_left; _noPairsHintPopup; HintNoPairType",
+      "nextAction": "В классике записать нажатие при запасе 1 и 0, списание и возможный оффер.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ],
+      "consumerTest": "../../e2e/porting-classic-add.spec.ts"
+    },
+    {
+      "id": "eb-empty-copy",
+      "parity": "PARTIAL",
+      "status": "RESEARCHED",
+      "currentImplementation": "При нуле пар статус направляет к «Добавить», действия копирования вручную нет.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "game_screen_copy_hint",
+      "nextAction": "Установить вид кнопки и переключатель варианта на записи поля.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-empty-hammer",
+      "parity": "MISSING",
+      "status": "RESEARCHED",
+      "currentImplementation": "В обычной игре инструмента удаления одной цифры нет.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "game_screen_hammer_hint",
+      "nextAction": "Зафиксировать режим, заряд, допустимые цели и изменение поля.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-limited-hints",
+      "parity": "PARTIAL",
+      "status": "RESEARCHED",
+      "currentImplementation": "При включённой монетизации есть три бесплатных открытия на попытку, кошелёк и бесплатное повторение той же пары.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/hint-budget.ts"
+      ],
+      "sourceLocator": "balance.UnlimitedHints",
+      "nextAction": "Измерить расход на новой и повторной паре, при тупике и на границе этапа.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-hint-refill",
+      "parity": "PARTIAL",
+      "status": "RESEARCHED",
+      "currentImplementation": "Наше предложение относится к конкретной доступной паре при исчерпании запаса. Для него есть rewarded-пакет.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/hint-budget.ts"
+      ],
+      "sourceLocator": "collect_hints_button_ad; g_hint_add",
+      "nextAction": "Различить обычное пополнение на доске и окно при входе в этап, сверить число наград и момент показа.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-start-hint-offer",
+      "parity": "MISSING",
+      "status": "RESEARCHED",
+      "currentImplementation": "В классике показ предложения завязан на запрос подсказки, а не на вход в этап.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/hint-budget.ts"
+      ],
+      "sourceLocator": "game_screen_start_ad_button1; assets/start_messages/main.ebr",
+      "nextAction": "Отметить номер этапа, предлагаемый бонус и возможность начать без получения.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-collapse",
+      "parity": "UNKNOWN",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "Наш removePair убирает целиком пустые строки. Это иная описанная операция.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "game_screen_collapse",
+      "nextAction": "Проверить конкретный режим и что именно сдвигается при сжатии.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-challenge-restart",
+      "parity": "UNKNOWN",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "Испытания в лаборатории на паузе. Отдельного соответствия правил не установлено.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "extra_challenge_no_moves_left_popup_restart",
+      "nextAction": "Записать это испытание отдельно от классики.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-first-try-revive",
+      "parity": "MISSING",
+      "status": "RESEARCHED",
+      "currentImplementation": "В обычной классике нет связанного событийного прогресса этого вида.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "um_croco_rewarded_game_over_get_pluses",
+      "nextAction": "Проверить награду и последствия отказа именно в событии.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-multiplier-preserve",
+      "parity": "MISSING",
+      "status": "RESEARCHED",
+      "currentImplementation": "Отдельного предложения сохранения событийного множителя не обнаружено в обычном результате.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "um_ppt_rewarded_game_over_button_ad",
+      "nextAction": "Проверить счётчик множителя при успехе и отказе в событии.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-autosolve-threshold",
+      "parity": "UNKNOWN",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "Обычная пара и обычная подсказка в Seeds требуют действий игрока.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "balance.AutoSolveMaxPairs",
+      "nextAction": "Снять последние одну, две, три и четыре пары. Установить условия входа автозавершения.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-deal-tuning",
+      "parity": "PARTIAL",
+      "status": "RESEARCHED",
+      "currentImplementation": "У Seeds собственные генератор, уровни сложности и проверка существования пути.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/classic-generator.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts"
+      ],
+      "sourceLocator": "sizeAndPairTuning",
+      "nextAction": "Сопоставить фактические стартовые доски. Не переносить числа без подтверждения активной конфигурации.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-score-row",
+      "parity": "PARTIAL",
+      "status": "RESEARCHED",
+      "currentImplementation": "Удаление строки есть, а система баночек считает семечки со своей экономикой.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/jars.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "scoreBonuses",
+      "nextAction": "Проверить взаимодействие со счётом за пару и множественную очистку.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-score-board",
+      "parity": "PARTIAL",
+      "status": "RESEARCHED",
+      "currentImplementation": "У нас свой результат классики и свои награды.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/jars.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "scoreBonuses",
+      "nextAction": "Проверить сложение с очками за последнюю пару и строку.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-analytics-actions",
+      "parity": "PARTIAL",
+      "status": "RESEARCHED",
+      "currentImplementation": "В Seeds есть собственные игровые и рекламные события, у неопубликованных механик иной набор.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/analytics.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "declaredAnalyticsEvents",
+      "nextAction": "При сравнении живых данных отделить наличие схемы от фактической отправки и денежного результата.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "nado-add-counter",
+      "parity": "PARTIAL",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "Счётчик под плюсом показывает размер предстоящей выдачи и исчезает при доступной паре.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "screenshots 2, 3",
+      "nextAction": "Нажать плюс при видимой паре, проверить списание, продолжить до последнего использования.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "nado-hint-counter",
+      "parity": "PARTIAL",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "В Seeds есть собственный бюджет подсказок. В тупике кнопка недоступна.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/hint-budget.ts"
+      ],
+      "sourceLocator": "screenshots 2, 3",
+      "nextAction": "Снять одно поле до/после использования при доступной паре, затем в тупике.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "nado-end-reset",
+      "parity": "MISSING",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "У обычной классики нет обнаруженного проигрыша по остатку плюсов и последовательности этапов со сбросом.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "reviews 2026-11-15, 2025-12-31",
+      "nextAction": "Записать настоящий проигрыш на этапе 2+, зафиксировать счёт, этап и возможный второй шанс.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "nado-hint-ad",
+      "parity": "PARTIAL",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "Наш rewarded-оффер открывается для доступной пары при нулевом кошельке. Дедупликация и начисление независимы от закрытия рекламы.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/hint-budget.ts"
+      ],
+      "sourceLocator": "review 2026-03-02",
+      "nextAction": "Проверить в NADO наличие пары/запас/онлайн по отдельности. Установить момент оффера и размер награды.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "nado-stuck-add",
+      "parity": "MATCH",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Кнопка доступна при нуле пар. Порядок дописывания у нас установлен исходным кодом.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/core.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7fee610c981eb5f9ac77cbccf4a9c7b5cb32877b/src/main.ts"
+      ],
+      "sourceLocator": "publisher rules",
+      "nextAction": "Зафиксировать последовательность дописанных значений и поведение на неполной строке оригинала.",
+      "dependencies": [
+        "Запись конкретного варианта оригинала для проверки поведения в игре"
+      ]
+    },
+    {
+      "id": "eb-tutorial-gap-copy",
+      "parity": "PARTIAL",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "consumerCommit": "7ad737e3581dd734d7970da5b18ef52fd49e1412",
+      "currentImplementation": "Собственный test-only первый вход: в book-v1-1 обязательный прямой пропуск объясняется до хода, без автоматического выделения; явная лампочка заменяет команду объяснением отмеченной пары.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/mini-games-kit/blob/0e4cb526883a30ab52f42067669665a31c1ee587/research/games/seeds/2026-11-20-first-session/README.md",
+        "https://github.com/DanilaH/seeds-bits/blob/2e7f30f5407aa00ec6ec766ec0b5f0a166eec338/src/main.ts#L188",
+        "../research/first-session-2026-11-20/route.json",
+        "https://github.com/DanilaH/seeds-bits/blob/7ad737e3581dd734d7970da5b18ef52fd49e1412/src/first-session.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7ad737e3581dd734d7970da5b18ef52fd49e1412/src/main.ts",
+        "../research/first-session-2026-11-20/implementation/ACCEPTANCE.md"
+      ],
+      "sourceLocator": "RU/tutorial_step_3_description",
+      "nextAction": "Плейтест на телефоне: человек должен найти пару через пропуск/край без лампочки. Отдельно наблюдать момент объяснения в оригинале; PARTIAL не означает полное совпадение FTUE.",
+      "dependencies": [
+        "Наблюдение оригинала для точного сравнения момента показа. Плейтест нового сценария в нашей игре."
+      ],
+      "consumerTest": "../../e2e/first-session.spec.ts",
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/9",
+      "acceptanceEvidence": "../research/first-session-2026-11-20/implementation/ACCEPTANCE.md"
+    },
+    {
+      "id": "eb-tutorial-row-edge-copy",
+      "parity": "PARTIAL",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "consumerCommit": "6d67fea7312d43a43786f68a2a64106a44b71d26",
+      "currentImplementation": "В тестовой тетради короткое объяснение появляется до первого обязательного хода через край, в том числе в задаче 5. Первый успешный ход сохраняет отметку правила. Проверены оба порядка касания.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/mini-games-kit/blob/0e4cb526883a30ab52f42067669665a31c1ee587/research/games/seeds/2026-11-20-first-session/README.md",
+        "https://github.com/DanilaH/seeds-bits/blob/2e7f30f5407aa00ec6ec766ec0b5f0a166eec338/src/main.ts#L970",
+        "../research/first-session-2026-11-20/route.json",
+        "https://github.com/DanilaH/seeds-bits/blob/7ad737e3581dd734d7970da5b18ef52fd49e1412/src/first-session.ts",
+        "https://github.com/DanilaH/seeds-bits/blob/7ad737e3581dd734d7970da5b18ef52fd49e1412/src/main.ts",
+        "../research/first-session-2026-11-20/implementation/ACCEPTANCE.md",
+        "https://github.com/DanilaH/seeds-bits/blob/6d67fea7312d43a43786f68a2a64106a44b71d26/src/main.ts",
+        "../research/first-session-2026-11-20/implementation/FOLLOWUP_12062.md"
+      ],
+      "sourceLocator": "RU/tutorial_step_4_title, tutorial_step_4_description",
+      "nextAction": "Плейтест на телефоне: человек должен найти пару через пропуск/край без лампочки. Отдельно наблюдать момент объяснения в оригинале; PARTIAL не означает полное совпадение FTUE.",
+      "dependencies": [
+        "Наблюдение оригинала для точного сравнения момента показа. Плейтест нового сценария в нашей игре."
+      ],
+      "consumerTest": "../../e2e/first-session.spec.ts",
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/9",
+      "acceptanceEvidence": "../research/first-session-2026-11-20/implementation/FOLLOWUP_12062.md"
+    },
+    {
+      "id": "eb-daily-intro-monthly-cup-copy",
+      "parity": "PARTIAL",
+      "status": "ROADMAPPED",
+      "consumerCommit": "2e7f30f5407aa00ec6ec766ec0b5f0a166eec338",
+      "currentImplementation": "Число решённых дат и трофей показаны в календаре и результате. Первый вход через кнопку дня сразу открывает поле. У Семечек свои пороги месячных трофеев.",
+      "evidenceRef": [
+        "https://github.com/DanilaH/mini-games-kit/blob/0e4cb526883a30ab52f42067669665a31c1ee587/research/games/seeds/2026-11-20-first-session/README.md",
+        "https://github.com/DanilaH/seeds-bits/blob/2e7f30f5407aa00ec6ec766ec0b5f0a166eec338/src/main.ts#L3413",
+        "../research/first-session-2026-11-20/route.json"
+      ],
+      "sourceLocator": "RU/dc_tutorial_2",
+      "nextAction": "Объяснить собственную отметку календаря перед первой датой и проверить, различает ли человек сегодня и архив.",
+      "dependencies": [
+        "Наблюдение оригинала для точного сравнения момента показа. Плейтест нового сценария в нашей игре."
+      ],
+      "consumerTest": "../research/first-session-2026-11-20/replay.mjs"
+    },
+    {
+      "id": "owner-ui-audit-20261126",
+      "sourceFeatureId": "owner.seeds.ui-consistency-and-reachability.2026-11-26",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "ownerDecision": "Пять замечаний владельца с кадрами и прямое предложение подсвечивать достижимые цифры при выборе, 26 ноября 2026. Не утверждение о Easybrain/NADO.",
+      "currentImplementation": "src/main.ts:renderNotebookPicker; src/quiet-table.css shared radii/insets/shadow; src/core.ts:reachableNumbers; src/board-view.ts reachable set and remap",
+      "acceptanceEvidence": {
+        "report": "../research/ui-audit-2026-11-26/DELIVERY-12103.md",
+        "code": "IMPLEMENTED",
+        "browser": "161 unit; 24 UI; 12 broad layout; 31 prior results; 8 focused follow-ups; CI preview 38/19/19 PASS",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN",
+        "apk": "12103 signed; same cert as 12102; 675 unsigned entries retained; 21 local game files match",
+        "androidDemo": "FAILED: waiting for task 2 after ADB #play-again tap; root cause UNKNOWN; API35 frame/report linked in delivery",
+        "androidOffline": "RUNNING at delivery"
+      },
+      "nextAction": "Разобрать Android demo next-task tap с актуальными WebView bounds и pointer/click trace; проверить 12103 на физическом телефоне: подписи, тень и достижимость.",
+      "kitImpact": "REUSE",
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/40"
+    },
+    {
+      "id": "owner-quiet-polish-ui-43",
+      "sourceFeatureId": "owner.seeds.quiet-table.polish.2026-11-26",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "ownerDecision": "https://github.com/DanilaH/seeds-bits/issues/43",
+      "currentImplementation": "src/quiet-table.css; src/main.ts jarHero/openCollection; native/android/MainActivity.java and SeedsAppearancePlugin.java",
+      "acceptanceEvidence": {
+        "report": "../research/quiet-polish-2026-11-26/README.md",
+        "browser": "local target checks; final project CI pending",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN"
+      },
+      "nextAction": "Повторить project visual/native CI, сверить APK и сравнимые кадры.",
+      "kitImpact": "REUSE"
+    },
+    {
+      "id": "owner-quiet-reach-values-44",
+      "sourceFeatureId": "owner.seeds.reachable-valid-invalid.2026-11-26",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "ownerDecision": "https://github.com/DanilaH/seeds-bits/issues/44",
+      "currentImplementation": "src/board-view.ts checkPair classification; src/main.ts cellSelection/reconcileCellMotions; src/quiet-table.css semantic colors/borders; src/i18n/ui-copy.json",
+      "acceptanceEvidence": {
+        "report": "../research/quiet-polish-2026-11-26/README.md",
+        "browser": "81 value combinations and mixed fixtures in e2e/quiet-polish.spec.ts",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN"
+      },
+      "nextAction": "Подтвердить классификацию и сбросы на подписанном Android preview.",
+      "kitImpact": "REUSE"
+    }
+  ],
+  "localAdaptations": [
+    {
+      "id": "classic-add-feedback-20261120",
+      "sourceFeatureIds": [
+        "eb-add-order",
+        "nado-stuck-add"
+      ],
+      "scope": "Классика Seeds; наш текст по явному заданию владельца в PR #7. Такой текст в оригиналах не наблюдался.",
+      "status": "PRODUCT_IMPLEMENTED",
+      "implementation": [
+        "src/main.ts:render",
+        "src/core.ts:addNumbers (не менялся)"
+      ],
+      "behavior": "После Add без пар: фактическое добавление, следующая выдача либо отмена/новая партия при MAX_CELLS. Undo/reload используют существующую историю.",
+      "verification": {
+        "code": "Source 4f723e8: CI 44717991998 passed (107 + 2 unit, 302 e2e + 15 browser regressions, Android debug, web/Yandex builds). Targeted CI 44717985605 passed (8 browser, optimized Android release). Signed APK 12051 verified against exact CI payload and preview 11505.",
+        "device": "NOT_VERIFIED",
+        "liveAudience": "NOT_VERIFIED",
+        "apk": "./2026-11-20/APK.json"
+      },
+      "acceptance": "./2026-11-20/FEEDBACK_ACCEPTANCE.md",
+      "nextAction": "Пройти на телефоне подписанный preview 12051. Ранний плюс/бюджет оригиналов исследовать отдельно."
+    },
+    {
+      "id": "layout-feedback-20261120",
+      "sourceFeatureIds": [],
+      "localIssueIds": [
+        "SEEDS-LAYOUT-01",
+        "SEEDS-LAYOUT-02",
+        "SEEDS-LAYOUT-03",
+        "SEEDS-LAYOUT-04"
+      ],
+      "scope": "Собственная компоновка Seeds, baseline, оба обучения и обычная игра. Задания аудита PR #8; не наблюдение интерфейса оригиналов.",
+      "status": "PRODUCT_IMPLEMENTED",
+      "implementation": [
+        "src/main.ts:loadLesson/lessonNextText/updateJump/showSaveState",
+        "src/ui-adaptation.css",
+        "e2e/layout-repair.spec.ts"
+      ],
+      "behavior": "Отдельные устойчивые зоны обучения и навигации к дальней цифре, одно доступное предупреждение сохранения, перенос длинных подписей и карточки банки.",
+      "verification": {
+        "code": "Runtime 204b18667f8d017bed721fb023ef39118bb8d969: CI 44734437466 passed (107 + 2 unit, 320 + 15 browser, web/Yandex, Android debug); target 44734430875 passed (26 browser, optimized release). Signed 12054 exact CI payload/14 web assets, same preview certificate as 12053/12052/12051.",
+        "emulator": "Android 35/WebView 124: both courses and hints at 12 size/font combinations on e417397 (44732728904). Final scoped rerun at 320x520/font200 passed on 204b186 (44734430854), including full row at save error, retry/88 digits, privacy/progress. Full matrix not repeated at final SHA.",
+        "device": "NOT_VERIFIED",
+        "liveAudience": "NOT_VERIFIED",
+        "apk": "../layout-audit-2026-11-20/APK.json",
+        "systemFont12065": "../layout-audit-2026-11-20/SYSTEM_FONT_12065.md"
+      },
+      "acceptance": "../layout-audit-2026-11-20/FIXES.md",
+      "nextAction": "Телефонная приёмка preview 12054 при системном шрифте 100/150/200%; эксперименты и оригиналы отдельно."
+    },
+    {
+      "id": "first-session-20261120",
+      "sourceFeatureIds": [
+        "eb-tutorial-gap-copy",
+        "eb-tutorial-row-edge-copy",
+        "eb-daily-intro-monthly-cup-copy"
+      ],
+      "localIssueIds": [
+        "SEEDS-START-01",
+        "SEEDS-START-02"
+      ],
+      "scope": "Первый самостоятельный ход и ориентирование между классикой, тетрадью и днём. Тетрадь является собственной адаптацией.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "evidence": {
+        "build": "2e7f30f5407aa00ec6ec766ec0b5f0a166eec338",
+        "browser": "24 состояния и обе очередности нажатий, Chromium 390×844.",
+        "model": "book-v1-1: 6 первых ходов, 44 успешных последовательности, 0 тупиков, все 44 содержат прямой пропуск, у 8 есть переход чтения. Среди первых пяти задач переход обязателен для победы впервые в №5. check-opening.mjs.",
+        "device": "NOT_VERIFIED: physical phone playtest remains open.",
+        "liveAudience": "Один пересказ наблюдения владельцем. Новая версия людьми не проверена.",
+        "prototype": "Исследовательская сборка из исходного интерфейса и движка. Chromium offline, четыре размера/масштаба, шесть состояний на каждом; обе очередности, результат, выбор задачи 2 и восстановление после reload. first-game-checks.json. В продуктовый runtime не внесено. Исторический результат до продуктового переноса.",
+        "independentCheck": "Повтор normal entry PR #8 и отдельного пилота PR #9, исправный возврат и четыре проблемы читаемости/подсказок/архива. См. ../research/first-session-2026-11-20/INDEPENDENT_CHECK.md. Телефон и живые игроки для нового входа открыты.",
+        "runtime": "7ad737e: новый первый вход только с VITE_SEEDS_FIRST_SESSION=1, чистая настоящая book-v1-1, добровольная задача 2. Исправлены четыре замечания независимого аудита. Итоговые CI/APK/Android evidence — в acceptance.",
+        "code": "Runtime 7ad737e; QA 0c33b38. CI 44766644206 passed (118 + 2 unit, 320 + 15 browser, web/Yandex, Android debug/native doubles). CI 44766629267 passed (25 targeted browser, optimized Android, native update/fresh/font200).",
+        "emulator": "Android 35 / WebView 124: exact old optimized 12054 → current optimized 12061 re-signed with one ephemeral CI certificate, board/history/settings/hints/wallet/paused inventory preserved; debug Undo restored 8. Fresh real task, manual task 2; 320x520/system font200 instruction visibility and stable lesson field.",
+        "apk": "../research/first-session-2026-11-20/implementation/APK.json",
+        "followup12061": "25 целевых browser-тестов прошли повторно. Независимый прогон assets/public из optimized CI APK 12061: первая встреча с краем в задаче 5 без инструкции, частичная команда 568×320/200% и устаревший заголовок открытого дня после полуночи. Физическая проверка и плейтест открыты. См. ../research/first-session-2026-11-20/implementation/FOLLOWUP_12061.md.",
+        "followup12062": "Финальная ревизия 6d67fea. Три случая исправлены. 30 целевых браузерных сценариев и offline Android 35 прошли в CI 44793614971. Подписанная выдача выполнена в preview 12063.",
+        "apk12063": "../research/first-session-2026-11-20/implementation/APK_12063.json",
+        "systemFont12065": "../layout-audit-2026-11-20/SYSTEM_FONT_12065.md",
+        "apk12065": "../research/first-session-2026-11-20/implementation/APK_12065.json",
+        "pr11CalmScreensFollowup": "../research/first-session-2026-11-20/implementation/PR11_FOLLOWUP_20261123.md",
+        "pr11IndependentAudit": "https://github.com/DanilaH/seeds-bits/pull/11",
+        "pr11CodeAndBrowserVerification": "CI 45062012299: 122 unit, 2 model unit, 15 browser regression, 377 browser e2e, Android debug and native regression PASS on b4e005df. Both filters target saved book-v1-2; full/short lessons keep field position, month targets and seed plural validated. Browser video and two 390x844 JPEG in artifact 14770431009.",
+        "pr11AndroidEmulatorVerification": "CI 45122643720 on 49a49f5: Android 35 / WebView 124. Upgrade from exact delivered 12073 payload to optimized 12074 with ephemeral CI certificate preserved board, history length and theme. Both last-pair orders, Back and continuation to puzzle 2 passed.",
+        "pr11PhoneVerification": "NOT_VERIFIED",
+        "preview12075": "PR #9, код 2a81f5c70213bdfbfae93f542e4107c870f857d1. Флаги языков, направляющая кнопки меню, подсветка нерешённого дня, устойчивое поле уроков, перезапуск в тупике и появление цифр с тремя импульсами. CI 45138046652: 125 unit, 2 model, 15 browser regression, 382 e2e и Android debug. CI 45138046651: Android 35 / WebView 124, обновление 12074 → 12075 с восстановлением игры, оба порядка последней пары, Back, задача 2 и архив ES/PT-BR. Подписанный портретный APK 1.1.2 / 12075, com.seedsbits.game.preview, SHA256 89b3d12fa83a186bbcc515e0b4dfd6ff3a202c691ea6945f9a793ede95d5766d. Проверка на физическом телефоне открыта.",
+        "preview12076": "PR #9, код 1bf3ba2c425be4eacb5998a98d6cb20727c7f8bd. Панель подсказки игры исключена из первого кадра урока в альбомном окне. Chromium: 133 состояния сеток в семи конфигурациях, включая 568×320 и 844×390. CI 45143914897: 125 unit, 2 model, 15 browser regression, 383 e2e и Android debug. CI 45143906924: Android 35 / WebView 124, обновление 12075 → 12076 с восстановлением партии, оба порядка последней пары, Back, задача 2, портретная ориентация и архив ES/PT-BR. Подписанный портретный APK 1.1.2 / 12076, com.seedsbits.game.preview, SHA256 05ce705ff3609bfa1ab3832112b1eef05466d94cb949ffe22325416eb2ef806b. Проверка на физическом телефоне открыта.",
+        "preview12077": "PR #9, код e90b9472dbb34ae2e1903d9f552fa31eef40978d. Цифры новой партии проявляются слева направо по столбцам, флаги без внешней обводки, тетради и задача дня с увеличенными иконками слева. Chromium: подписи меню на пяти языках помещаются на 320×568 и 390×844. CI 45156883191: 125 unit, 2 model, 15 browser regression, 384 e2e и Android debug. CI 45157028396: Android 35 / WebView 124, обновление 12076 → 12077 с восстановлением партии, оба порядка последней пары, Back, задача 2, портретная ориентация и архив ES/PT-BR. Подписанный портретный APK 1.1.2 / 12077, com.seedsbits.game.preview, SHA256 a8b39919b92412308681842b8d42ff03aeadfe12c05c5adcd8f29fff298fd0ff. Проверка на физическом телефоне открыта."
+      },
+      "acceptance": "../research/first-session-2026-11-20/implementation/ACCEPTANCE.md",
+      "nextAction": "Подписанный прежним ключом preview 12077 выдан владельцу. Проверить обновление, TalkBack, звук и три импульса при появлении цифр на физическом телефоне. Отдельно наблюдать, сможет ли новичок после первой победы найти задачу дня и вернуться в начатую тетрадь.",
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/9",
+      "consumerCommit": "6d67fea7312d43a43786f68a2a64106a44b71d26"
+    },
+    {
+      "id": "pair-feedback-and-task-rollback-20261121",
+      "sourceFeatureIds": [],
+      "localIssueIds": [
+        "SEEDS-UX-01",
+        "SEEDS-UX-02",
+        "SEEDS-UX-03",
+        "SEEDS-UX-04",
+        "SEEDS-UX-05",
+        "SEEDS-UX-06",
+        "SEEDS-UX-07"
+      ],
+      "scope": "Обратная связь нашей классики, тетради и календаря. Откат в тетради и календаре.",
+      "status": "PRODUCT_IMPLEMENTED",
+      "implementation": [
+        "src/core.ts:checkPair/pairBlockers",
+        "src/main.ts:choose/displayHint/render/hint",
+        "src/hint-explanation.ts",
+        "src/style.css",
+        "src/ui-adaptation.css"
+      ],
+      "behavior": "Показывает препятствия и пройденный маршрут, объясняет «Добавить» и открывает первую нерешённую задачу после победы в классике. Проверенный откат восстанавливает N ходов, поле и прокрутку. Лампочка остаётся самостоятельным действием.",
+      "verification": {
+        "code": "619bbcb5e853d77275f7fc32b26f76ddc22e4ec4. 118 модульных, 355 основных браузерных и 31 проверка первого сеанса.",
+        "emulator": "Android 35 / WebView 124. CI 44911332505 прошёл обновление 12065 → 12066, первый запуск и оба порядка края. 566 состояний на одном runtime покрыты двумя Android-прогонами. В последнем прогоне новый объём прошёл, а шесть состояний после тайм-аута перехода из трофеев подтверждены предыдущим.",
+        "device": "NOT_VERIFIED",
+        "liveAudience": "NOT_VERIFIED",
+        "apk": "../research/ux-handoff-2026-11-21/APK_12066.json"
+      },
+      "acceptance": "../research/ux-handoff-2026-11-21/ACCEPTANCE.md",
+      "nextAction": "Повторить задачу № 5, копирование в классике и откат в задаче № 4 на физическом телефоне. Отдельно наблюдать следующий ход новичка.",
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/9",
+      "consumerCommit": "619bbcb5e853d77275f7fc32b26f76ddc22e4ec4"
+    },
+    {
+      "id": "selection-and-daily-return-20261121",
+      "sourceFeatureIds": [],
+      "localIssueIds": [
+        "SEEDS-UX-08",
+        "SEEDS-UX-09"
+      ],
+      "scope": "Предложения для классики, тетради и задачи дня по итогам наблюдений.",
+      "status": "DEFERRED",
+      "reason": "Решение отложено до короткого плейтеста с новичками.",
+      "dependencies": [
+        "UX-08. Записать, нажимает ли игрок уже выбранную 3 после промаха 2 → 3.",
+        "UX-09. Записать, ищет ли игрок конкретную прерванную партию после сегодняшней задачи."
+      ],
+      "nextAction": "Повторить оба сценария без устной инструкции. Взять соответствующую правку при наблюдении её условия.",
+      "acceptance": "../research/ux-handoff-2026-11-21/ACCEPTANCE.md"
+    },
+    {
+      "id": "markets-localization-b1-20261121",
+      "sourceFeatureIds": [],
+      "scope": "Собственная адаптация для пяти языков интерфейса и напоминаний, атрибуции площадки и отчёта первого игрового опыта.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "implementation": [
+        "src/i18n/index.ts",
+        "src/distribution.ts",
+        "src/platform.ts",
+        "native/android/SeedsInstallStore.java",
+        "native/android/SeedsDailyReminder.java",
+        "scripts/markets/report.mjs"
+      ],
+      "behavior": "Пять локалей B1. Выбор языка работает в текущей партии и оставляет выделение и Undo. Первый магазин, метка APK, веб-портал и дистрибьютор сохраняются отдельными полями. Android-установки и веб-профили разделены в отчёте.",
+      "verification": {
+        "code": "10 целевых сценариев Playwright, 31 тест первого сеанса и 80 контрольных экранов. 46 сценариев на подставных Android API, в том числе магазины, конфликт, APK-файл и перезапуск после обновления.",
+        "emulator": "../research/markets-localization-2026-11-21/ANDROID_12069.json",
+        "device": "NOT_VERIFIED",
+        "liveAudience": "NOT_VERIFIED",
+        "apk": "../research/markets-localization-2026-11-21/APK_12069.json",
+        "controlledReport": "../research/markets-localization-2026-11-21/CONTROL_REPORT.json"
+      },
+      "consumerCommit": "12bc67fdf7409823871a19e2db2e229c4b7650cb",
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/9",
+      "acceptance": "../research/markets-localization-2026-11-21/ACCEPTANCE.md",
+      "nextAction": "Подключить тестовые кабинеты RuStore, NashStore и Яндекс Игр, принять нативный 200% и напоминание на телефоне, проверить ОК в реальном размещении GamePush."
+    },
+    {
+      "id": "markets-localization-b2-20261121",
+      "sourceFeatureIds": [],
+      "scope": "Французский, немецкий, итальянский, вьетнамский и индонезийский для следующей сборки.",
+      "status": "DEFERRED",
+      "reason": "В B1 включены пять локалей первой волны. Для B2 подготовлен черновик всех 305 дополнительных ключей, впереди редактура и экранная приёмка.",
+      "dependencies": [
+        "Типографика обеих тем и масштабов, формы множественного числа, TalkBack и нативное напоминание.",
+        "Обновление B1 → B2 с Auto на it-IT и явным EN, первый ход новичка."
+      ],
+      "nextAction": "После редакторской и экранной проверки объединить черновик с пользовательским словарём и открыть локали B2.",
+      "acceptance": "../research/markets-localization-2026-11-21/ACCEPTANCE.md"
+    },
+    {
+      "id": "crossmath-classic-new-game-chooser-20261123",
+      "sourceFeatureIds": [
+        "xcm-home-continue-new-separation",
+        "xcm-new-game-bottom-sheet",
+        "xcm-new-game-enter-field",
+        "xcm-home-daily-status"
+      ],
+      "scope": "Кросс-жанровый UI-референс Cross Math (Main → New Game), не оригинал Number Match Easybrain/NADO. В нашу Классику перенесён выбор уровня как локальная адаптация.",
+      "source": "Attached video_2026-11-23_17-27-21.mp4, sha256 99a2e7891f191e00c59250c1b58e9ec5e5e92abba5c2aa67602173bf9cac63cf; 576x1280, 31.629s; relevant 00:00-00:09; package/version UNKNOWN.",
+      "parity": "PARTIAL",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "implementation": [
+        "src/main.ts:classicNewSheet/renderClassicNewSheet/openClassicNewSheet",
+        "src/main.ts:beginClassic/requestRestart",
+        "src/calm-screens.css:#classic-new-sheet",
+        "src/i18n/ui-copy.json",
+        "e2e/classic-new-sheet.spec.ts",
+        "e2e/classic-new-video.spec.ts"
+      ],
+      "behavior": "Раздельные Продолжить и Новая классика; нижняя модальная панель с тремя реальными уровнями 18/28/27 цифр, один тап для новой партии, подтверждение замены незаконченной классики; при переходе из тетради сохранены поле и Undo. Четвёртая Expert и таймер не добавлены, иной дизайн оригинален.",
+      "verification": {
+        "code": "PASS: CI 45179150418, 125 unit + 2 model unit, 15 browser regression, 393 browser e2e, Android debug + native harness and web/Yandex builds",
+        "ui": "PASS Chromium 390x844 (height 270-470px) and 320x568 short portrait, English; two actual JPEG and real browser video in artifact 14818734487",
+        "android": "DEBUG_BUILD_ONLY: no direct native touch verification of the new bottom sheet",
+        "device": "NOT_VERIFIED",
+        "liveAudience": "NOT_VERIFIED",
+        "referenceVideo": "OBSERVED first 00:00-00:09; unobserved reference generation, audio and live economy UNKNOWN"
+      },
+      "excluded": {
+        "fourTiers": "DEFERRED: three validated Classic algorithms currently exist, Expert requires owner approval and balance proof",
+        "gameTimer": "INTENTIONAL_DIFFERENCE: Seeds Classic has no timer; do not add an extra Play gate",
+        "liveEvents": "DEFERRED: dated event/timed currency not copied from unrelated genre"
+      },
+      "acceptance": "../research/classic-new-game-reference-2026-11-23/README.md",
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/9",
+      "consumerCommit": "5de066f39ad839b32dad3a21802f6c34147e0fe8",
+      "nextAction": "Evaluate bottom sheet and Android Back on the exact new APK on physical phone; keep saved-party confirmation and all six help experiments paused. No change to classic balance or economy.",
+      "kitImpact": "REUSE"
+    },
+    {
+      "id": "generator-quality-evidence-20261123",
+      "sourceFeatureIds": [],
+      "scope": "Локальный аудит Seed Bits: три сложности классики, 2400 precomputed задач тетради и seeded daily, без нового наблюдения Number Match Easybrain/NADO.",
+      "status": "DEFERRED",
+      "reason": "Нужен сначала read-only game-quality анализ и плейтест; изменения ядра/экономики требуют отдельного решения владельца. Пилот четырёх уровней остаётся активным по issue #13.",
+      "evidence": {
+        "report": "https://github.com/DanilaH/seeds-bits/issues/14",
+        "difficultyTask": "https://github.com/DanilaH/seeds-bits/issues/13",
+        "staticCode": "PR #9 d22a70886c759b5a1a74f2773411c3684138221c: src/classic-generator.ts,src/core.ts,src/puzzles.ts,src/jars.ts,src/progress.ts,src/notebook.json,src/notebook-extra.json",
+        "model": "Independent JS rule/generator port, seeds 0..999 per current Classic level. Exact match on first 512 greedy no-Add outcomes to docs/porting/2026-11-20/ROADMAP.md (86 clear/426 stuck). Current fallback 0/1000 per level; start-pair median 13/22/16. Greedy ≤2 Add solved 1000/714/584 per 1000.",
+        "precomputed": "All 2400 notebook task boards: volume 100 median 512 occupied, 1670/2400 already at reward cap 24. First 240 notebooks 4028 legal opening actions: 3971 independently winning, 52 dead, 5 unknown under 50k search cap.",
+        "seededDaily": "2026 seeded model 365 dates: median 24 occupied, 19 legal starting pairs, 273 greedily cleared without Add; unchanged past date content.",
+        "economics": "collectPair pays 2 seeds/pair; existing modeled proof medians 18/36/38 per Easy/Normal/Hard, proposed odd 45/81 min 46/82 seeds per cleared game; seeds/minute on device UNKNOWN.",
+        "verification": {
+          "code": "INSPECTED",
+          "model": "MODEL_REPLAY",
+          "device": "NOT_VERIFIED",
+          "liveAudience": "NOT_VERIFIED",
+          "reference": "NOT_APPLICABLE"
+        }
+      },
+      "nextAction": "Разработчик issue #13 сначала меряет исходные качества/стоимость на 1000 seeds × 4 и моделирует seeds/minute, сохраняет 27-digit legacy High, затем пилот 45/81. Отдельно issue #14: телефонный аудит поздних тетрадей, пауза/награда, lazy data и дневная кривая. Не включать шесть приостановленных экспериментов.",
+      "kitImpact": "REUSE: Playability Choice Evidence Ladder, no sourceFeatureId changes."
+    },
+    {
+      "id": "classic-generator-pilot-20261123",
+      "sourceFeatureIds": [],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "scope": "Локальный пилот собственной Классики 18/28/45/81. №13/№14 и проверяемые примеры №15. Без нового утверждения о паритете с оригиналами.",
+      "consumerCommit": "d450a61893923b61115dd2ac5dbc7c4f2c8fff9a",
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/9",
+      "implementation": [
+        "src/classic-generator.ts",
+        "src/classic-dense.ts",
+        "src/classic-profile.ts",
+        "src/main.ts"
+      ],
+      "evidence": {
+        "spec": "https://github.com/DanilaH/seeds-bits/issues/13",
+        "baseline": "https://github.com/DanilaH/seeds-bits/issues/14",
+        "research": "https://github.com/DanilaH/seeds-bits/pull/15",
+        "report": "../classic-difficulty-2026-11-12/PILOT_12081.md",
+        "android": "https://github.com/DanilaH/seeds-bits/actions/runs/45220134550/artifacts/14841601829",
+        "comparison": "https://github.com/DanilaH/seeds-bits/actions/runs/45220134550/artifacts/14840781761"
+      },
+      "verification": {
+        "code": "128 unit and 399 local Chromium scenarios; 14000 exact old/new witnesses and 60 early/mid/late alternative branch probes.",
+        "emulator": "Android API 35 / 12081 / preserved 12080 save and legacy High 27 with Undo, lower-pair taps and generator timings.",
+        "physicalPhone": "UNKNOWN",
+        "liveAudience": "UNKNOWN"
+      },
+      "nextAction": "Сопоставить контрастные партии на физическом телефоне. Владелец утверждает размеры и баланс после игры. Отдельный открытый риск из №14 — оценить семечки за минуту и длинные тетради до предложения менять награды.",
+      "kitImpact": "REUSE: Playability Choice Evidence Ladder; сохранены границы FOUND/UNKNOWN, без изменения карты оригиналов."
+    },
+    {
+      "id": "classic-series-actual-scenarios-20261123",
+      "sourceFeatureIds": [],
+      "scope": "Классика «Семечек». GA-01 и GA-03 из независимого аудита №16.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "consumerCommit": "eae2bcbeaaa1a5c76872dddc7a7f79844988b60e",
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/9",
+      "implementation": [
+        "src/classic-generator.ts",
+        "src/classic-profile.ts",
+        "scripts/classic-series.mjs"
+      ],
+      "evidence": {
+        "audit": "https://github.com/DanilaH/seeds-bits/pull/16",
+        "report": "../classic-difficulty-2026-11-12/SERIES_12082.md",
+        "data": "https://github.com/DanilaH/seeds-bits/actions/runs/45235845420/artifacts/14849741823",
+        "preview": "https://github.com/DanilaH/seeds-bits/actions/runs/45235845420",
+        "android": "https://github.com/DanilaH/seeds-bits/actions/runs/45235845420/artifacts/14848964860",
+        "ci": "https://github.com/DanilaH/seeds-bits/actions/runs/45235845364"
+      },
+      "verification": {
+        "code": "18408 verified paths, deterministic paired fresh/control and filled-history series. High adjacent central repeat 12/276 to 0/276.",
+        "emulator": "Android API35, signed preview 12082, 12081 upgrade and legacy High27 Undo verified.",
+        "physicalPhone": "UNKNOWN",
+        "liveAudience": "UNKNOWN"
+      },
+      "nextAction": "Телефонный плейтест ощущения сложности и серии, замер семечек в минуту.",
+      "kitImpact": "REUSE: applied the evidence ladder to selected recipes, canonical motifs and serial acceptance."
+    },
+    {
+      "id": "seeds-content-pilot-v3-integration-20261124",
+      "sourceFeatureIds": [],
+      "scope": "Owner-authorized integration of the 120 authored pilot v3 tasks (96 notebook,24 calendar dates); local adaptation, not an original-reference claim",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "consumerCommit": "b8f4c24e8bf04a902381d370730963209374f3fa",
+      "evidence": {
+        "bank": "https://github.com/DanilaH/seeds-bits/blob/86059fd20fd02442c5d00fb1a23bd1b94b5e65f8/docs/research/daily-notebook-design-2026-11-24/pilot-v3/bank-compact.txt",
+        "model": "Research PR17 exact graph checks: 120 boards, 269779 states, 1305355 transitions; previous 76 checked, full historical gate in tests",
+        "code": "src/content-pilot.json,content-ids.ts,content-pilot.ts,puzzles.ts,progress.ts,notebooks.ts,main.ts,daily-run.ts; native reminder; wire7 and daily aliases",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN",
+        "initialCI": {
+          "run": "https://github.com/DanilaH/seeds-bits/actions/runs/45369428968",
+          "head": "4a625da07d798055c77904f98bcc1e717a34306b",
+          "newTests": "7/7 PASS including full legacy canonical gate",
+          "allUnit": "136/137; stale wire7 boundary assertion, corrected in followup",
+          "browser": "BLOCKED: install skipped after old assertion",
+          "android": "Native harness and web build/setup PASS; complete APK pending"
+        },
+        "independentIntegrationModel": "120/120 exact published runtime paths (1032 removals), 7 identity scenarios; zero canonical collisions vs 336 eligible old starts, previous 76 and 1095 v1 dates"
+      },
+      "nextAction": "Full CI and historical catalogue comparison; browser reload, calendar alias and reward checks; Android preview physical phone acceptance. Keep branch separate until green. No release/publication.",
+      "kitImpact": "REUSE fixed content, explicit versioned IDs and durable reward identity."
+    },
+    {
+      "id": "seeds-content-v4-20261124",
+      "sourceFeatureIds": [],
+      "scope": "Owner-authorized redesign of existing 100 notebooks and continuing daily calendar; own content and save compatibility, not a reference parity claim",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "consumerCommit": "197821d42a47eee7d082a4c51add1b38d9fa0824",
+      "evidence": {
+        "author": "scripts/author-content-v4.mjs",
+        "data": "../research/daily-notebook-design-2026-11-24/catalogue-v4/summary.json",
+        "model": "2765 authored boards; 23611 witnessed legal moves; 939 all-states-safe, 1274 safe openings with proven later risk, 552 mixed first actions with proven risk; no canonical or occupied-mask duplicate against exclusion set (336 eligible historic starts, 76 earlier designs, 120 v3 designs, 1095 v1 dates). 58 requested roles replaced by actually verified roles; risk profile unchanged.",
+        "code": "content-v4.ts, content-ids.ts, puzzles.ts, progress.ts, main.ts; native daily reminders",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN"
+      },
+      "nextAction": "Require all-bank replay and legacy collision tests, save migration tests v2–v8, browser/Android upgrade and exact restart. Reconcile PR18 with current developer PR9 before combining. User acceptance on phone before release.",
+      "kitImpact": "REUSE immutable versioned content with stable logical reward IDs and explicit revision pins. Future dates beyond fixed bank use causal scoring, not full-state risk certification."
+    },
+    {
+      "id": "seeds-content-v5",
+      "sourceFeatureIds": [],
+      "scope": "Собственный каталог. Все 100 существующих тетрадей, ежедневная выдача и совместимость сохраняемых назначений",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "code": [
+        "src/content-v5.ts",
+        "src/content-v5-generator.ts",
+        "src/content-ids.ts",
+        "src/progress.ts"
+      ],
+      "evidence": {
+        "issue": "https://github.com/DanilaH/seeds-bits/issues/20",
+        "report": "../research/daily-notebook-design-2026-11-24/catalogue-v5/README.md",
+        "model": "2400 слотов, 365 дат и 372 пробы продолжения. Для небольших полей точные профили, для больших — причинные события и ограниченная проверка развилок.",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN"
+      },
+      "nextAction": "Подтвердить на телефоне обновление, воспринимаемую сложность и темп наград в размерных группах.",
+      "kitImpact": "REUSE: versioned content and bounded proof"
+    },
+    {
+      "id": "seeds-v5-hint-repair",
+      "sourceFeatureIds": [],
+      "scope": "Обычная подсказка в тетрадях на больших полях",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "code": [
+        "src/solver.ts",
+        "src/repair-witness.ts",
+        "src/advice-worker.ts"
+      ],
+      "evidence": {
+        "issue": "https://github.com/DanilaH/seeds-bits/issues/23",
+        "report": "../research/v5-quality/README.md",
+        "model": "Chromium: 98/98 альтернатив с выигрышным продолжением. При отсутствии истории сохраняется возможность UNKNOWN.",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN"
+      },
+      "nextAction": "Замерить задержку на физическом телефоне.",
+      "kitImpact": "REUSE"
+    },
+    {
+      "id": "seeds-v6-opening",
+      "sourceFeatureIds": [],
+      "scope": "Собственные первые 12 задач первой тетради",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "code": [
+        "src/notebook-opening.ts",
+        "src/content-ids.ts",
+        "src/progress.ts"
+      ],
+      "evidence": {
+        "issue": "https://github.com/DanilaH/seeds-bits/issues/24",
+        "report": "../research/v5-quality/README.md",
+        "model": "Полный граф 15 664 состояний. Ревизия 6 для неназначенных слотов 3–12.",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN"
+      },
+      "nextAction": "Проверить первый сеанс с новичками и измерить семечки за активную минуту на телефоне.",
+      "kitImpact": "REUSE"
+    },
+    {
+      "id": "seeds-menu-package",
+      "sourceFeatureIds": [],
+      "scope": "Собственная навигация тетрадей, постоянный баннер и явные рекламные переходы",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "code": [
+        "src/main.ts",
+        "src/notebook-navigation.ts",
+        "native/android/SeedsMonetizationPlugin.java"
+      ],
+      "evidence": {
+        "issue": "https://github.com/DanilaH/seeds-bits/issues/31",
+        "report": "../research/menu-package-2026-11-25/README.md",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN"
+      },
+      "nextAction": "Сверить demo SDK, затем наблюдать навигацию и баннер на физическом телефоне.",
+      "kitImpact": "REUSE"
+    },
+    {
+      "id": "owner-playtest-quiet-table-20261126",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "ownerDecision": "14 замечаний владельца 26 ноября 2026 и дополнение по финалу дейлика.",
+      "currentImplementation": "src/main.ts: entryAdProtected, resultHome, noMovesCard; src/result-presentation.ts; src/quiet-table.css; src/audio/sources.json; src/main.ts: homeNotebook; отдельная тень/левитация и отключение старой фоновой анимации календаря в src/quiet-table.css",
+      "acceptanceEvidence": {
+        "report": "../research/playtest-2026-11-26/README.md",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN",
+        "browser": "158 unit; 62 целевых Playwright; отдельный regression зелёного фона календаря"
+      },
+      "nextAction": "Плейтест подписанного preview 12102 на физическом телефоне; оценить новые звуки и вибрацию.",
+      "kitImpact": "REUSE",
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/40"
+    },
+    {
+      "id": "seeds-quiet-stability-12105",
+      "sourceFeatureIds": [],
+      "scope": "Собственная техническая приёмка №45: durable move/Undo/Add, atomic Classic start, native drawn banner geometry",
+      "status": "PRODUCT_IMPLEMENTED",
+      "code": [
+        "src/main.ts",
+        "e2e/restore-game.ts",
+        "e2e/stability12105.spec.ts",
+        "native/android/SeedsMonetizationPlugin.java",
+        "scripts/markets/android.mjs"
+      ],
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/40",
+      "evidence": {
+        "issue": "https://github.com/DanilaH/seeds-bits/issues/45",
+        "report": "../research/stability-2026-11-26/DELIVERY-12105.md",
+        "local": "172 unit and TypeScript/web build PASS; natural baseline old12104 fails2/20 plus deterministic held-write UI26/disk28 trace",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN",
+        "generalCI": "https://github.com/DanilaH/seeds-bits/actions/runs/45867651382",
+        "storageCI": "https://github.com/DanilaH/seeds-bits/actions/runs/45866037928",
+        "nativeDemo": "https://github.com/DanilaH/seeds-bits/actions/runs/45864381070/artifacts/15139982808",
+        "sameSourceDemoRetry": "https://github.com/DanilaH/seeds-bits/actions/runs/45867651090/artifacts/15141859844"
+      },
+      "nextAction": "Телефонный плейтест подписанного12105 после exact-HEAD CI/native gates: update без стирания данных, durable26/Undo28/Add, New Classic completion/dedup, banner/fullscreen. Уточнение draw-aligned diagnostics остаётся кандидатом для kit, без обновления runtime pins. Отдельно UNKNOWN по looping SDK demo: SDK sample/API35/phone comparison per acceptance README; do not synthesize dismissal.",
+      "kitImpact": "REUSE; CANDIDATE draw-aligned native diagnostics",
+      "localIssueIds": [
+        "QT-ACCEPT-01",
+        "QT-ACCEPT-02",
+        "QT-ACCEPT-03"
+      ],
+      "verification": {
+        "code": "PASS: 62ee0c2, Check and build45866037951:172 unit+2 model+15 regression browser+552 e2e;140 fault/atomic/resume+80 original repeats45866037928. Final exact-HEAD gates and signed source/hash are recorded in PR40/delivery bundle before issue.",
+        "emulator": "Android API35/WebView124: aefeb1b native demo PASS (45864381070/artifact15139982808), raw layout1124→draw1076 at nativeMs90455, hiddenFrames0/movedFrames0;20 offline force-stop/Undo cycles PASS (artifact15140028846). Expert disk-read precommit race diagnosed and driver corrected; full final matrix is a mandatory delivery gate.",
+        "phone": "UNKNOWN: install12105 over12104, durable move/Undo/Add, new Classic and native banner/fullscreen in DELIVERY-12105.md.",
+        "audience": "UNKNOWN: no retention/revenue or player-observation claim.",
+        "sdkDemoVariant": "UNKNOWN: 48d5561/45867651090/artifact15141069958, looping Yandex demo interstitial with no visible Next/Close; no SDK dismissal within unchanged160s. Not attributed to app or SDK without comparison. Retry same SHA/new response; if repeated compare media/logcat/activity evidence with official SDK sample on API35 and phone. Same-SHA rerun PASS: artifact15141859844/job140085978867, no code/SDK ID/deadline/callback changes; failed artifact remains. This narrows the observation to response/conditions, not proven vendor attribution."
+      }
+    },
+    {
+      "id": "seeds-quiet-bookmark-12106",
+      "sourceFeatureIds": [],
+      "scope": "Собственный UI: финиши тетрадковой задачи/страницы/тома и карточка новой Классики в Home",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "code": [
+        "src/quiet-table.css",
+        "src/i18n/ui-copy.json",
+        "e2e/bookmark-followup.spec.ts"
+      ],
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/40",
+      "evidence": {
+        "ownerReport": "Плейтест12105: кривой финиш/съехавшая закладка; английская подпись новой игры поверх закладки.",
+        "report": "../research/bookmark-followup-2026-11-26/README.md",
+        "code": "Убрана ротация тетрадковых финишей; ribbon внутри листа; короткая подпись с отдельным резервом под ribbon.",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN"
+      },
+      "nextAction": "Exact-source CI/PNG review и подписанный12106; телефонный повтор финиша и Home без текущей партии.",
+      "kitImpact": "REUSE: established UI tokens and decoration safe area; no runtime change."
+    },
+    {
+      "id": "seeds-menu-reward-feel-46",
+      "sourceFeatureIds": [],
+      "scope": "Собственный Menu & Reward Feel по №46 поверх12106",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "code": [
+        "src/main.ts",
+        "src/ui-motion.ts",
+        "src/result-presentation.ts",
+        "src/jar-spill.ts",
+        "src/trophies.ts",
+        "src/quiet-table.css",
+        "e2e/menu-reward-feel.spec.ts"
+      ],
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/40",
+      "evidence": {
+        "report": "../research/menu-reward-feel-2026-11-27/README.md",
+        "code": "Декоративная последовательность после durable commit; milestone novelty Session-only; actual jar target; bound particles; local owned transitions",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN"
+      },
+      "nextAction": "Exact-source CI/native gates, before/after actual-audio videos, signed12107 и телефонный плейтест.",
+      "kitImpact": "REUSE: UI Motion Recipes / OwnedDomMotion / StableProgress / TierProgress; runtime pins unchanged."
+    },
+    {
+      "id": "seeds-quiet-style-residue-20261127",
+      "sourceFeatureIds": [],
+      "scope": "Аудит остатков прежнего оформления по прямому поручению владельца поверх12107",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "code": [
+        "src/quiet-table.css",
+        "src/ui-polish.css",
+        "src/calm-screens.css",
+        "src/compact-navigation.css",
+        "scripts/quiet-style-probe.mjs",
+        "scripts/independent-quiet-audit.mjs",
+        "e2e/menu-reward-feel.spec.ts"
+      ],
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/40",
+      "evidence": {
+        "report": "../research/style-residue-2026-11-27/README.md",
+        "code": "Удалены контейнерные плашки; intrinsic language dialog; семантическая палитра медалей/теней/scrim; реальный privacy selector и banner reserve color;155 сопоставимых состояний и computed rule provenance.",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN"
+      },
+      "nextAction": "Exact-source project CI/native, signed12108; телефонная проверка обеих тем и меню.",
+      "kitImpact": "REUSE: UX & Art System / accepted component roles / Reference Protocol; runtime pins unchanged."
+    },
+    {
+      "id": "seeds-functional-audit-47",
+      "sourceFeatureIds": [],
+      "scope": "Собственный функциональный аудит FA01–08 поверх12108/e592866",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "code": [
+        "src/platform.ts",
+        "src/progress.ts",
+        "src/main.ts",
+        "src/optional-service.ts",
+        "src/monetization.ts",
+        "e2e/functional-audit-fixes.spec.ts",
+        "tests/functional-size.test.ts",
+        "scripts/markets/functional-audit.mjs",
+        "scripts/patch-capacitor-bridge.mjs",
+        "scripts/capacitor-bridge-harness.py"
+      ],
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/40",
+      "evidence": {
+        "audit": "https://github.com/DanilaH/seeds-bits/issues/47",
+        "report": "../research/functional-fixes-2026-11-27/README.md",
+        "code": "Durable recovery; independent stats salvage/protected earned authority; Web Locks CAS / explicit unsupported writable-mode guard; explicit persistent-storage failure; optional service single-flight/deadlines.",
+        "phone": "UNKNOWN",
+        "commercial": "UNKNOWN",
+        "audience": "UNKNOWN",
+        "automatedCandidate": {
+          "source": "ca8d8ba30e4664fdb3528be7f81017b705a407be",
+          "general": "https://github.com/DanilaH/seeds-bits/actions/runs/45963331958",
+          "functional": "https://github.com/DanilaH/seeds-bits/actions/runs/45963331976",
+          "nativeFunctional": "https://github.com/DanilaH/seeds-bits/actions/runs/45963331864/artifacts/15182853067",
+          "scope": "193 unit/616 e2e; native functional3recoveries/3archives/update12108/reboot PASS. Full offline job timed out at prior25min budget; not final acceptance."
+        },
+        "qaOracle": "SharedPreferences disk oracle respects AOSP .bak authority and is tested with real controlled interrupted-write reload; guest DNS precondition precedes real demo paint check.",
+        "automatedFollowup": {
+          "source": "13defc3f0e9fcae7a54dab3338d6e7cd87463aa7",
+          "nativeFunctional": "https://github.com/DanilaH/seeds-bits/actions/runs/45971272294/artifacts/15185882337",
+          "scope": "All new native functional checks PASS, demo PASS; following old Classic input failed before first pair (Resume ADB trace empty). Final QA strengthens awake/foreground/native-input preconditions; full offline acceptance still pending."
+        },
+        "bridgeRace": {
+          "dependency": "@capacitor/android8.5.3",
+          "upstream": "https://github.com/ionic-team/capacitor/issues/8616",
+          "rawFailure": "https://github.com/DanilaH/seeds-bits/actions/runs/45974489816/artifacts/15186443487",
+          "level": "Actual pinned source deterministic race harness PASS;10 real Android reload/native roundtrips and exact histories/rights PASS on 96f5ae19588c151c0dd884e80a7f4e56c1d1f71d",
+          "change": "Bind current reply proxy before dispatch; guarded exact version/source patch, modern origin scope unchanged"
+        },
+        "automatedAcceptance": {
+          "source": "96f5ae19588c151c0dd884e80a7f4e56c1d1f71d",
+          "status": "PASS",
+          "scope": "FA01–04 and automatable FA05–08; physical/commercial gates remain open",
+          "report": "../research/functional-fixes-2026-11-27/DELIVERY-12109.md",
+          "ci": [
+            "https://github.com/DanilaH/seeds-bits/actions/runs/45976686110",
+            "https://github.com/DanilaH/seeds-bits/actions/runs/45976677271",
+            "https://github.com/DanilaH/seeds-bits/actions/runs/45976677220",
+            "https://github.com/DanilaH/seeds-bits/actions/runs/45976677107",
+            "https://github.com/DanilaH/seeds-bits/actions/runs/45976677053"
+          ],
+          "nativeOffline": "https://github.com/DanilaH/seeds-bits/actions/runs/45976677220/artifacts/15188539062",
+          "nativeDemo": "https://github.com/DanilaH/seeds-bits/actions/runs/45976677220/artifacts/15187398836",
+          "signedPreview": "https://github.com/DanilaH/seeds-bits/actions/runs/45976677220/artifacts/15187682120",
+          "versionCode": 12109,
+          "sha256": "224d3e16fb84bace07e564f336b24cd572bdaa07810404ffa9cfeda9ef7b756c",
+          "certificateSHA256": "ee910b7ef7ed79fe27f15c26f8b70324133ac77c87d137a09c492e7b2bb7de30",
+          "nativeRecoveryTrials": 3,
+          "archiveProfiles": [
+            1,
+            3,
+            5
+          ],
+          "nativeReloads": 10,
+          "classicForceStops": 20
+        }
+      },
+      "nextAction": "Physical low/mid Android/full disk/RAM/frame jank/TalkBack/audio/vibration and live commercial checks; separate production policy/signing acceptance. Automatic CI and signed preview12109 are complete; issue48 remains separate.",
+      "kitImpact": "REUSE durable receipt/shared writer/optional SDK contracts; CANDIDATE independent cross-document/denied/quota probes; runtime pins unchanged."
+    },
+    {
+      "id": "seeds-visual-acceptance-48",
+      "sourceFeatureIds": [],
+      "scope": "VA01–13; owner notification/banner/jar corrections after12109",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/40",
+      "ownerDecisionRef": "https://github.com/DanilaH/seeds-bits/issues/48#issuecomment-7218627968",
+      "code": [
+        "src/main.ts",
+        "src/jar-spill.ts",
+        "src/visual-acceptance.css",
+        "native/android/SeedsDailyReminder.java",
+        "native/android/SeedsEngagementPlugin.java"
+      ],
+      "evidence": {
+        "phone": "UNKNOWN",
+        "commercial": "UNKNOWN",
+        "audience": "UNKNOWN",
+        "baseline": "12109/96f5ae19588c151c0dd884e80a7f4e56c1d1f71d",
+        "reference": "Internal12106/125606e4a90e06b844fe6eb8f83249032cb7057f",
+        "automated": "PASS on exact source 6daea5abd6609008e2338476d81e24171714c50a; all six workflows and both complete native jobs",
+        "delivery": "docs/research/visual-acceptance-2026-11-27/DELIVERY-12110.md",
+        "apk": {
+          "source": "6daea5abd6609008e2338476d81e24171714c50a",
+          "versionCode": 12110,
+          "firstSession": true,
+          "helpProfile": "baseline",
+          "analytics": false,
+          "package": "com.seedsbits.game.preview",
+          "versionName": "1.1.2",
+          "bytes": 6091755,
+          "sha256": "eb851f94d7362be26e53e7f972a63d6e914142a767ede172f0faaa658fcc633f",
+          "certificateSHA256": "ee910b7ef7ed79fe27f15c26f8b70324133ac77c87d137a09c492e7b2bb7de30",
+          "v2": true,
+          "v3": true,
+          "zipalign16k": true,
+          "unsignedEntriesIdentical": 675,
+          "debugWebAssetsIdentical": 23
+        },
+        "ciRuns": {
+          "preview": 46023909431,
+          "visual48": 46023909446,
+          "functional47": 46023909359,
+          "stability45": 46023909493,
+          "checksPush": 46023909474,
+          "checksPR": 46023919944
+        },
+        "browser": {
+          "e2e": 725,
+          "focusedVA48": 204,
+          "functionalFocused": 74,
+          "candidateStorageRepeats": 220,
+          "independentVisualStatesPerSource": 442,
+          "pageErrors": 0
+        },
+        "androidDemo": {
+          "status": "PASS",
+          "artifact": 15211092584,
+          "seconds": 252.435,
+          "observations": 91,
+          "expectedFrames": 5546,
+          "unexpectedHidden": 0,
+          "unexpectedMoved": 0,
+          "actualPermissionDenial": true,
+          "sameSettingsBanner": true
+        },
+        "androidOffline": {
+          "status": "PASS",
+          "artifact": 15213490637,
+          "recoveryTrials": 3,
+          "archiveYears": [
+            1,
+            3,
+            5
+          ],
+          "actual12109Upgrade": true,
+          "receipts": 2048,
+          "wallet": 999,
+          "pinsAndLegacyOptOutRetained": true,
+          "nativeAbsenceCases": 16,
+          "bridgeReloads": 10,
+          "actualEmulatorReboot": true,
+          "durableForceStopTrials": 20,
+          "fullPreviousRegression": true
+        }
+      },
+      "nextAction": "Owner phone review on low/mid Android: install over12109 without erasing data, all result/jar scenes and audio/vibration, TalkBack, memory/frame pacing; unattended lunch/evening delivery under actual battery policy, then entry between slots. Separate live commercial inventory/audience observations. No publication or return of paused experiments.",
+      "kitImpact": "REUSE existing owned motion, viewport and durable authority; no runtime pin changes.",
+      "implementationSource": "6daea5abd6609008e2338476d81e24171714c50a",
+      "requirementIds": [
+        "VA-01",
+        "VA-02",
+        "VA-03",
+        "VA-04",
+        "VA-05",
+        "VA-06",
+        "VA-07",
+        "VA-08",
+        "VA-09",
+        "VA-10",
+        "VA-11",
+        "VA-12",
+        "VA-13"
+      ]
+    },
+    {
+      "id": "seeds-visual-acceptance-48-residual",
+      "sourceFeatureIds": [],
+      "scope": "Собственные остаточные дефекты VA-06R/VA-02R/VA-04R по независимой приёмке12110; малый CSS-пакет поверх PR40",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "requirementIds": [
+        "VA-06R",
+        "VA-02R",
+        "VA-04R"
+      ],
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/40",
+      "code": [
+        "src/visual-acceptance.css",
+        "e2e/visual48-residual.spec.ts",
+        "scripts/check-visual48-residual.mjs"
+      ],
+      "evidence": {
+        "audit": "https://github.com/DanilaH/seeds-bits/issues/48#issuecomment-7237368017",
+        "baseline": "12110/6daea5abd6609008e2338476d81e24171714c50a",
+        "report": "../research/visual-residual-2026-11-28/README.md",
+        "automated": "PENDING exact-source project CI",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN"
+      },
+      "nextAction": "Project CI/full native regression/signed12111, then owner install over12110: exact compact Home in5languages/both themes, actual far hint, own landscape labels, jars/saves/reminders/permanent Settings banner. No publication.",
+      "kitImpact": "NONE runtime; CANDIDATE separate metric acquisition from known-defect thresholds"
+    },
+    {
+      "id": "seeds-final-ui-49-20261128",
+      "sourceFeatureIds": [],
+      "scope": "Owner UI/UX/Feel UF01–06 and residual48; no new reference mechanic",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "code": [
+        "src/final-ui.css",
+        "src/home-daily.ts",
+        "src/main.ts",
+        "e2e/final-ui49.spec.ts",
+        "scripts/record-final-ui49.mjs"
+      ],
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/40",
+      "evidence": {
+        "ownerDecision": "https://github.com/DanilaH/seeds-bits/issues/49#issuecomment-7237667847",
+        "report": "../research/final-ui-2026-11-28/README.md",
+        "browser": "4ce4cd4/12112: all6 project workflows and17jobs SUCCESS;195unit/844e2e/323focused, full native offline/demo; final PR40 acceptance",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN"
+      },
+      "nextAction": "Physical phone/feel/aesthetic owner gate; automatic source4ce4cd4 accepted",
+      "kitImpact": "REUSE; no shared runtime/source inventory change"
+    },
+    {
+      "id": "seeds-final-tutorial-50-20261128",
+      "sourceFeatureIds": [],
+      "scope": "Owner FT01–03: real first notebook entry in production candidate, common game surface, voluntary six-step course; no new reference mechanic",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "code": [
+        "src/first-session.ts",
+        "src/main.ts",
+        "src/tutorial-ui.css",
+        "scripts/configure-android.mjs",
+        "e2e/final-tutorial50.spec.ts",
+        "scripts/markets/final-tutorial50.mjs"
+      ],
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/40",
+      "evidence": {
+        "ownerDecision": "https://github.com/DanilaH/seeds-bits/issues/50",
+        "report": "../research/tutorial-final-2026-11-28/DELIVERY-12113.md",
+        "browser": "2790588/12113:195unit,844E2E,71optimized production tutorial cases,420same-data lesson/ordinary comparisons with0px maximum cell delta;38first-session and full45/47/48/49 regression PASS. Exact run/artifact links in delivery report.",
+        "native": "2790588/12113: full offline Android35/WebView124 PASS; actual12112 upgrade preserves histories,wallet999,2048receipts,pins,opt-out; both-theme ACK/process-death/resume,sixADBlessons,repeat/skip,isolatedpractice,+4reward/task2 PASS. Demo attempt2 PASS on unchanged APK; initial SDK dismissal timeout preserved. Run46163189911 SUCCESS; report has both attempts.",
+        "phone": "UNKNOWN",
+        "audience": "UNKNOWN",
+        "artifact": {
+          "source": "27905882b973028cda2e3b03de602838433f941d",
+          "versionCode": 12113,
+          "package": "com.seedsbits.game.preview",
+          "sha256": "51d21b8595191753b1e6405f1a71e100152b708e560a9dcad99c79f6e9a9e267",
+          "signedArtifact": "https://github.com/DanilaH/seeds-bits/actions/runs/46163189911/artifacts/15270073677"
+        }
+      },
+      "nextAction": "One physical phone/novice playtest and owner feel gate; keep IMPLEMENTED_UNVERIFIED until human acceptance. Automated exact-source acceptance and signed12113 complete; no new runtime work or publication.",
+      "kitImpact": "REUSE; no shared runtime/source inventory change"
+    },
+    {
+      "id": "seeds-review51-20261129",
+      "sourceFeatureIds": [],
+      "scope": "Owner51 RV01-03: RuStore preparation/launch budget, lifecycle recovery, real SDK negative checks and honest diagnostics",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "code": [
+        "src/engagement.ts",
+        "src/main.ts",
+        "src/progress.ts",
+        "native/android/SeedsEngagementPlugin.java",
+        "native/android/SeedsMonetizationPlugin.java"
+      ],
+      "implementationPR": "https://github.com/DanilaH/seeds-bits/pull/40",
+      "evidence": {
+        "ownerDecision": "https://github.com/DanilaH/seeds-bits/issues/51",
+        "report": "../research/review51-2026-11-29/DELIVERY-12114.md",
+        "phone": "UNKNOWN",
+        "realPublishedForm": "UNKNOWN",
+        "consoleComparison": "NOT_VERIFIED_NO_AUTHORIZED_SESSION",
+        "runtimeSource": "204145f4956d9f56b508eec05dae75db1cec103e",
+        "verifiedSource": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+        "publicProductionCertificate": "ca2f9ae57a84bba5cc5b844aee65515a88bfde83fe3b5a85ae4d189b6cf8bfe1; PEM matches historical APK, not a Console comparison",
+        "codeVerification": {
+          "primaryCI": 46297864238,
+          "unit": 201,
+          "model": 2,
+          "e2e": 860,
+          "reviewTargeted": 18,
+          "reviewNativeControlled": 28,
+          "nativeAdsAndDispatch": 68,
+          "productionConfig": "PASS unsigned only; SDK10.5.2; no DEV hooks; R8-safe typed exceptions",
+          "realSdkNegative": "PASS Android API35 emulator, not_installed + unauthorized, 0 launch attempts; see real-sdk-demo.json",
+          "fullAndroidOffline": {
+            "status": "PASS_AFTER_ADB_TRANSPORT_RETRY",
+            "job": 141461480943,
+            "artifact": 15327185474,
+            "actualReboot": true,
+            "nativeReloads": 10,
+            "classicForceStops": 20
+          }
+        },
+        "audience": "UNKNOWN",
+        "appmetricaDashboard": "UNKNOWN",
+        "apk": {
+          "file": "seeds-preview-12114-portrait.apk",
+          "package": "com.seedsbits.game.preview",
+          "versionName": "1.1.2",
+          "versionCode": 12114,
+          "sha256": "f17fac69bc5b94f99af95cd1d617ef097d6bd08222a8a316a2c4f7b9f068635b",
+          "signedArtifact": 15324852008,
+          "ci": 46297859699,
+          "payloadMatchesCI": 630,
+          "webAssets": 23,
+          "productionSigning": false,
+          "published": false
+        },
+        "releaseAcceptance": "../research/review51-2026-11-29/RELEASE_ACCEPTANCE.md"
+      },
+      "nextAction": "Compare actual signed production APK package/certificate with Console before release. After owner-authorized publication, observe real form/dismissal/background/return/banner on a phone and AppMetrica delivery. No publication by agent.",
+      "kitImpact": "CANDIDATE; lifecycle/fault/UI-queue harness and R8-safe SDK adapter lesson; no shared runtime/pin or source inventory change"
+    }
+  ]
+}

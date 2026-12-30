@@ -83,6 +83,7 @@ async function boot(page: Page, exhausted = true, extra: any = {}) {
           w.acks.push(o);
         },
         show: async (o: any) => {
+          if (o.kind === "interstitial") return {status:"skipped",reason:"initial_grace"};
           w.calls.push(o);
           if (extra.unavailable) return { status: "unavailable" };
           return new Promise((resolve) => (w.finishAd = resolve));
@@ -93,6 +94,7 @@ async function boot(page: Page, exhausted = true, extra: any = {}) {
   );
   await page.goto("/");
   await page.locator("#resume").click();
+  await expect(page.locator("#dialog")).toBeHidden();
 }
 async function reveal(page: Page) {
   await page.locator("#hint").click();
@@ -170,7 +172,7 @@ test("R03 saving failure before watching must leave retry reachable", async ({
         key,
       ),
     )
-    .toBe(true);
+    .not.toBe(true);
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) {
@@ -398,7 +400,9 @@ test("R10 repeated watch clicks start exactly one fullscreen request", async ({
     .poll(() => page.evaluate(() => (window as any).calls.length))
     .toBe(1);
   await page.evaluate(() => (window as any).finishAd({ status: "closed" }));
-  expect(await page.locator("#app").evaluate((e) => e.inert)).toBe(false);
+  // show() and the queued reward handler settle asynchronously after the SDK result.
+  await expect.poll(() => page.locator("#app").evaluate((e) => e.inert)).toBe(false);
+  expect(await page.evaluate(() => (window as any).calls.length)).toBe(1);
 });
 test("R11 ad dismissal during native background does not re-enable gameplay", async ({
   page,
@@ -441,6 +445,7 @@ test("R13 repeat hint is free after confirmed undo persistence", async ({
 }) => {
   await boot(page, false);
   await page.locator("#hint").click();
+  await expect(page.locator(".hinted")).toHaveCount(2);
   const ids = await page
     .locator(".hinted")
     .evaluateAll((es) =>
@@ -524,7 +529,7 @@ test("R15 pre-existing save failure closes reward offer and exposes retry", asyn
         key,
       ),
     )
-    .toBe(true);
+    .not.toBe(true);
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) {

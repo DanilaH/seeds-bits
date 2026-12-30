@@ -1,3 +1,5 @@
+import { requestRestartFromSettings } from "./restore-game";
+import { installLegacyClassic } from "./restore-game";
 import { test, expect, type Page } from "@playwright/test";
 const key = "seeds-bits.progress.v2";
 async function seed(
@@ -55,6 +57,7 @@ async function seed(
     },
     { key, permission },
   );
+  await installLegacyClassic(page);
   await page.goto("/");
 }
 async function hintedMove(page: Page) {
@@ -87,6 +90,7 @@ test("continuing a notebook retains the latest unfinished task, also after relau
 test("leaving the first lesson for a notebook is remembered", async ({
   page,
 }) => {
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#book-top").click();
   await page.locator("#continue-book").click();
@@ -115,7 +119,7 @@ test("Back and Close remain reachable after scrolling every long section", async
     await expect(
       heading.getByRole("button", { name: "Назад", exact: true }),
     ).toBeInViewport();
-    await expect(page.locator("#close")).toBeInViewport();
+    await expect(page.locator("#close")).toHaveCount(0);
     await heading.getByRole("button", { name: "Назад", exact: true }).click();
     await expect(page.locator("#menu-content")).toBeVisible();
   }
@@ -129,43 +133,32 @@ test("restart belongs to the current-game menu and cancelling preserves the boar
   await page.locator('[data-index="1"]').click();
   await expect(page.locator("#remaining")).toHaveText("4");
   await page.locator("#menu").click();
-  await page.locator("#new").click();
+  await requestRestartFromSettings(page);
   await expect(page.locator("#confirm-content")).toBeVisible();
   await page.locator("#cancel-new").click();
+  await page.locator("#settings-back").click();
   await page.locator("#resume").click();
   await expect(page.locator("#remaining")).toHaveText("4");
 });
 for (const state of ["grant", "deny", "error", "hang"] as const)
-  test(`notification ${state} always leaves usable navigation`, async ({
-    page,
-  }) => {
-    await seed(page, state);
-    await page.locator("#settings-open").click();
-    await page.locator("#notification-permission-request").click();
-    if (state === "hang") await page.waitForTimeout(20500);
-    if (state === "error" || state === "hang") {
-      await expect(page.locator("#reminder-permission")).toContainText(
-        "Не удалось открыть",
-      );
-      await expect(
-        page.locator("#notification-permission-request"),
-      ).toBeEnabled();
-      await page.locator("#reminders").uncheck();
-      await expect(
-        page.locator("#notification-permission-request"),
-      ).toBeHidden();
-    } else if (state === "deny")
-      await expect(page.locator("#reminders")).not.toBeChecked();
-    else
-      await expect(page.locator("#reminder-permission")).toHaveText(
-        "Напоминание включено.",
-      );
-    await page.locator("#settings-back").click();
-    await page.locator("#resume").click();
-    await page.locator('[data-index="0"]').click();
-    await page.locator('[data-index="1"]').click();
-    await expect(page.locator("#remaining")).toHaveText("4");
+  test(`automatic notification ${state} leaves usable navigation without game settings`,async({page})=>{
+    await seed(page,state);await page.locator('#resume').click();
+    for(let pair=0;pair<3;pair++){
+      await page.locator(`#board button[data-index="${pair*2}"]`).click();
+      await page.locator(`#board button[data-index="${pair*2+1}"]`).click();
+      await expect(page.locator('#remaining')).toHaveText(String(4-pair*2));
+    }
+    await expect.poll(()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).meta.flags?.includes('reminder_permission_requested'),key)).toBe(true);
+    await expect(page.locator('#app')).not.toHaveAttribute('inert','',{timeout:25000});
+    await expect(page.locator('#reminder-settings,#result-reminder')).toHaveCount(0);
+    await page.locator('#result-home').click();await page.locator('#settings-open').click();
+    await page.locator('#dark').check();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+    await page.locator('#settings-back').click();
+    await expect(page.locator('#classic-mode')).toBeEnabled();
+    const p=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
+    if(state==='error'||state==='hang')expect(p.meta.flags).toContain('reminder_permission_error');
   });
+
 test("invalid raw data is preserved without offering a guaranteed failing restore", async ({
   page,
 }) => {
@@ -190,7 +183,7 @@ test("a usable recovery copy survives a damaged primary save", async ({
   }, key);
   await page.reload();
   await page.locator("#restore-backup").click();
-  await expect(page.locator("#book-count")).toHaveText("1 из 2400 решено");
+  await expect(page.locator("#book-count")).toHaveText("Тетрадь 1 · задача 2 · 1/24");
   expect(
     await page.evaluate((k) => localStorage.getItem(k + ".damaged"), key),
   ).toBe("{broken");
@@ -217,10 +210,10 @@ test("today's result names the actual archived destination", async ({
   await page.locator('[data-index="0"]').click();
   await page.locator('[data-index="1"]').click();
   await expect(page.locator("#play-again")).toHaveText(
-    "Задача из архива · 04.11.2026",
+    "Задача из архива · 4 ноября",
   );
   await page.locator("#play-again").click();
-  await expect(page.locator("#mode")).toContainText("04.11.2026");
+  await expect(page.locator("#mode")).toHaveText("Задача из архива · 4 ноября");
 });
 test("landscape enlarged action text gets whole words and reachable controls", async ({
   page,
@@ -233,7 +226,7 @@ test("landscape enlarged action text gets whole words and reachable controls", a
     .evaluateAll((ns) =>
       ns.forEach((n) => ((n as HTMLElement).style.fontSize = "20px")),
     );
-  await expect(page.locator(".game")).toHaveClass(/stacked-actions/);
+  await expect(page.locator(".game")).toHaveClass(/docked-actions/);
   expect(
     await page
       .locator(".status-wrap")
@@ -241,7 +234,16 @@ test("landscape enlarged action text gets whole words and reachable controls", a
   ).toBe(true);
   for (const id of ["hint", "undo", "add"]) {
     const b = page.locator(`#${id}`);
-    await b.scrollIntoViewIfNeeded();
+    expect(
+      await b.evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        const t = document.elementFromPoint(
+          r.x + r.width / 2,
+          r.y + r.height / 2,
+        );
+        return t === e || e.contains(t);
+      }),
+    ).toBe(true);
     await expect(b).toBeInViewport();
   }
 });
@@ -266,5 +268,5 @@ test("an archived result distinguishes the still-unplayed current day", async ({
   await page.locator('[data-index="1"]').click();
   await expect(page.locator("#play-again")).toHaveText("Сегодняшняя задача");
   await page.locator("#play-again").click();
-  await expect(page.locator("#mode")).toContainText("11.11.2026");
+  await expect(page.locator("#mode")).toHaveText("Задача дня · 11 ноября");
 });

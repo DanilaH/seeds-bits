@@ -17,7 +17,8 @@ permissions:
   contents: read
 jobs:
   web:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,8 +27,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: node scripts/build-content-v5.mjs
+      - run: node scripts/check-opening-revision.mjs
       - run: npx vitest run --config scripts/regression-061/vitest.config.ts
-      - run: npx playwright install --with-deps chromium
+      # Hosted 24.04 already supplies Chrome's system libraries. Keep Playwright's
+      # matching Chromium and its startup validation; avoid an unrelated apt update.
+      - run: npx playwright install chromium
       - run: npx playwright test --config scripts/regression-061/playwright.config.ts
       - run: npm run test:e2e
         if: ${{ !cancelled() }}
@@ -37,6 +42,7 @@ jobs:
           name: browser-checks
           path: test-results/
       - run: npm run build && npm run build:yandex
+      - run: node scripts/startup-browser.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: seeds-bits-web
@@ -46,6 +52,8 @@ jobs:
           name: seeds-bits-yandex-draft
           path: dist-yandex/
   android:
+    env:
+      SEEDS_MAVEN_CENTRAL_MIRROR: google
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +68,13 @@ jobs:
       - uses: android-actions/setup-android@v4
       - run: npm ci
       - run: python3 scripts/regression-061/native-harness.py
+      - run: python3 scripts/review-native-harness.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: review51-native-controlled, path: test-results/review51/}
+      - run: python3 scripts/startup-native-harness.py
       - run: python3 scripts/feedback-native-harness.py
+      - run: python3 scripts/capacitor-bridge-harness.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -68,17 +82,20 @@ jobs:
           path: |
             test-results/regression-061/
             test-results/feedback-native.json
+            test-results/capacitor-bridge.json
+            test-results/startup-native.json
       - run: npm run setup:android
       - run: node scripts/configure-android.mjs
         env:
           APPMETRICA_API_KEY: ${{ secrets.APPMETRICA_API_KEY || vars.APPMETRICA_API_KEY }}
+          APPMETRICA_QA_API_KEY: ${{ secrets.APPMETRICA_QA_API_KEY || vars.APPMETRICA_QA_API_KEY }}
           YANDEX_BANNER_AD_UNIT_ID: ${{ secrets.YANDEX_BANNER_AD_UNIT_ID || vars.YANDEX_BANNER_AD_UNIT_ID }}
           YANDEX_INTERSTITIAL_AD_UNIT_ID: ${{ secrets.YANDEX_INTERSTITIAL_AD_UNIT_ID || vars.YANDEX_INTERSTITIAL_AD_UNIT_ID }}
           YANDEX_REWARDED_AD_UNIT_ID: ${{ secrets.YANDEX_REWARDED_AD_UNIT_ID || vars.YANDEX_REWARDED_AD_UNIT_ID }}
           ADS_MODE: ${{ inputs.ads_mode || 'test' }}
           REQUIRE_MOBILE_CONFIG: ${{ github.event_name != 'pull_request' }}
       - run: npm run sync:android
-      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - run: chmod +x android/gradlew && cd android && ./gradlew -I ../scripts/gradle-maven-mirror.init.gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: seeds-bits-android-preview-intermediate

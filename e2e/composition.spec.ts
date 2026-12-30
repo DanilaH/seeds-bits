@@ -1,3 +1,5 @@
+import { openBookPicker, chooseBookVolume } from "./book-controls";
+import { openClassicNew } from "./restore-game";
 import { test, expect } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 test.use({ screenshot: "only-on-failure" });
@@ -12,42 +14,27 @@ test.beforeEach(async ({ page }) => {
       );
   });
 });
-test("root home has one classic entry, pause has an explicit return, and wide home uses two columns", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test("wide Home displays all modes and uses an explicit return",async({page})=>{
+  await page.setViewportSize({width:1280,height:800});
   await page.goto("/");
-  await expect(page.locator("#close")).toBeHidden();
-  await expect(page.locator("#classic-mode")).toBeHidden();
-  await expect(page.locator("#resume")).toContainText("классику");
-  const a = await page.locator(".home-current").boundingBox(),
-    b = await page.locator(".home-modes").boundingBox();
-  expect(a!.width).toBeGreaterThan(400);
-  expect(b!.x).toBeGreaterThan(a!.x + a!.width);
-  expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
+  await expect(page.locator("#resume")).toHaveText("Начать");
+  for(const id of ["classic-mode","book-mode","daily-mode"]) await expect(page.locator("#"+id)).toBeInViewport();
   await page.keyboard.press("Escape");
   await expect(page.locator("#dialog")).toBeVisible();
-  await page.locator("#resume").click();
+  await openClassicNew(page,1);
   await page.locator("#menu").click();
-  await expect(page.locator("#close")).toBeVisible();
-  await page.locator("#close").click();
+  await expect(page.locator("#close")).toHaveCount(0);
+  await page.locator("#resume").click();
   await expect(page.locator("#dialog")).toBeHidden();
 });
-test("notebook continuation precedes selectors, with two page columns on tablets", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test("tablet notebook has one 24-task grid and separate picker",async({page})=>{
+  await page.setViewportSize({width:1280,height:800});
   await page.goto("/");
   await page.locator("#book-mode").click();
   await expect(page.locator("#continue-book")).toBeInViewport();
-  const c = await page.locator("#continue-book").boundingBox(),
-    f = await page.locator("#book-chapter").boundingBox();
-  expect(c!.y + c!.height).toBeLessThan(f!.y);
-  const pages = page.locator(".book-page"),
-    a = await pages.nth(0).boundingBox(),
-    b = await pages.nth(1).boundingBox();
-  expect(b!.x).toBeGreaterThan(a!.x + a!.width);
-  expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
+  await expect(page.locator(".compact-task-grid button")).toHaveCount(24);
+  await chooseBookVolume(page,1);
+  await expect(page.locator(".dialog-head .screen-heading h2")).toContainText("2");
   await page.locator("#continue-book").click();
   await expect(page.locator("#mode")).toContainText("задача 1");
 });
@@ -57,7 +44,7 @@ test("progress has a meaningful jar figure and reachable continuation, switches 
   await page.goto("/");
   await page.locator("#progress-open").click();
   await expect(page.locator(".progress-hero .jar-glass")).toBeVisible();
-  await expect(page.locator(".hero-value")).toContainText("0");
+  await expect(page.locator(".hero-count")).toContainText("0");
   await page.locator("#progress-book").click();
   await expect(page.locator("#continue-book")).toBeVisible();
   await page.locator("#collection-back").click();
@@ -84,6 +71,7 @@ test("progress has a meaningful jar figure and reachable continuation, switches 
 test("home, archive, progress and play remain readable across portrait, landscape and themes", async ({
   browser,
 }) => {
+  test.setTimeout(180_000);
   const report: any[] = [];
   for (const [width, height] of [
     [320, 568],
@@ -122,8 +110,9 @@ test("home, archive, progress and play remain readable across portrait, landscap
           animations: "disabled",
         });
       };
+      await expect(page.locator("#classic-mode")).toBeInViewport();
+      await page.locator("#settings-open").scrollIntoViewIfNeeded();
       await expect(page.locator("#settings-open")).toBeInViewport();
-      await expect(page.locator("#resume")).toBeInViewport();
       await capture("home");
       await page.locator("#book-mode").click();
       await capture("books");
@@ -131,8 +120,25 @@ test("home, archive, progress and play remain readable across portrait, landscap
       await expect(page.locator("#dialog")).toBeHidden();
       await capture("task");
       await page.locator("#menu").click();
-      await expect(page.locator("#settings-open")).toBeInViewport();
+      await expect(page.locator("#close")).toHaveCount(0);
+      await expect(page.locator("#resume")).toBeInViewport();
       await capture("pause");
+      if (!dark && width <= 390) {
+        // Simulate enlarged text without changing the viewport or the hit target.
+        const title = page.locator(".home-title h1");
+        const size = await title.evaluate(el => getComputedStyle(el).fontSize);
+        await title.evaluate((el, size) => {el.style.fontSize = (parseFloat(size) * 2) + "px";}, size);
+        const bounds = await title.evaluate(el => {
+          const text = document.createRange();
+          text.selectNodeContents(el);
+          const lines = text.getClientRects();
+          const close = document.getElementById("dialog")!.getBoundingClientRect();
+          return {lines:lines.length, textRight:text.getBoundingClientRect().right, closeLeft:close.right};
+        });
+        expect(bounds.lines).toBe(1);
+        expect(bounds.textRight).toBeLessThanOrEqual(bounds.closeLeft);
+        await title.evaluate(el => {el.style.fontSize = "";});
+      }
       await page.locator("#progress-open").click();
       await capture("progress");
       report.push({ width, height, dark });

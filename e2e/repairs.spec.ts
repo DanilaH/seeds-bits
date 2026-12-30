@@ -1,3 +1,5 @@
+import { installLegacyClassic } from "./restore-game";
+import { returnToGame } from "./restore-game";
 import { test, expect } from "@playwright/test";
 import { notebook } from "../src/puzzles";
 import { removePair } from "../src/core";
@@ -13,8 +15,10 @@ test.beforeEach(async ({ page }) => {
   });
 });
 async function start(page: any) {
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#resume").click();
+  await expect(page.locator("#dialog")).toBeHidden();
 }
 async function pair(page: any, a: number, b: number) {
   await page.locator(`[data-index="${a}"]`).click();
@@ -52,6 +56,7 @@ test("landscape tutorial buttons remain reachable at every step", async ({
     { width: 568, height: 320 },
   ]) {
     await page.setViewportSize(viewport);
+    await installLegacyClassic(page);
     await page.goto("/");
     await page.locator("#learn").click();
     for (const [a, b] of [
@@ -71,6 +76,7 @@ test("landscape tutorial buttons remain reachable at every step", async ({
   }
 });
 test("failed save stays visible while settings are open", async ({ page }) => {
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#settings-open").click();
   await page.evaluate(() => {
@@ -78,52 +84,44 @@ test("failed save stays visible while settings are open", async ({ page }) => {
       throw new DOMException("Full", "QuotaExceededError");
     };
   });
-  await page.locator("#sound").check();
+  const sound = page.locator("#sound");
+  await sound.setChecked(!(await sound.isChecked()));
   await expect(page.locator("#save-notice")).toBeVisible();
   await expect(page.locator("#retry-save")).toBeVisible();
-  await page.locator("#close").click();
-  await expect(page.locator("#save-notice")).toBeVisible();
+  await page.locator("#settings-back").click();
+  await expect(page.locator("#dialog #save-notice")).toBeVisible();
 });
 test("stale tab cannot overwrite a newer game", async ({ page, context }) => {
   await start(page);
-  const stale = await context.newPage();
-  await start(stale);
-  await pair(page, 0, 9);
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          JSON.parse(localStorage.getItem("seeds-bits.progress.v2")!).sessions
-            .classic.current.moves,
-      ),
-    )
-    .toBe(1);
-  await stale.locator("#menu").click();
-  await stale.locator("#settings-open").click();
-  await stale.locator("#dark").check();
-  await expect(stale.locator("#load-latest")).toBeVisible();
-  expect(
-    await stale.evaluate(
-      () =>
-        JSON.parse(localStorage.getItem("seeds-bits.progress.v2")!).sessions
-          .classic.current.moves,
-    ),
-  ).toBe(1);
-  await stale.locator("#load-latest").click();
-  await stale.locator("#resume").click();
-  await expect(stale.locator("#remaining")).toHaveText("26");
+  const writer = await context.newPage();
+  await start(writer);
+  await pair(writer,0,9);
+  const moves = () => page.evaluate(() =>
+    JSON.parse(localStorage.getItem("seeds-bits.progress.v2")!).sessions.classic.current.moves,
+  );
+  await expect.poll(moves).toBe(1);
+  await page.bringToFront();
+  await page.locator("#menu").click();
+  await page.locator("#settings-open").click();
+  await page.locator("#dark").check();
+  await expect(page.locator("#load-latest")).toBeVisible();
+  expect(await moves()).toBe(1);
+  await page.locator("#load-latest").click();
+  await page.locator("#resume").click();
+  await expect(page.locator("#remaining")).toHaveText("26");
 });
 test("all 24 notebook games finish by following reliable hints", async ({
   page,
 }) => {
   test.setTimeout(300000);
+  await installLegacyClassic(page);
   await page.goto("/");
   for (let n = 1; n <= 24; n++) {
     if (n > 1) await page.locator("#menu").click();
     await page.locator("#book-mode").click();
     await page.locator(`[data-game="book-v1-${n}"]`).click();
     await expect(page.locator("#dialog")).not.toBeVisible();
-    await expect(page.locator("#mode")).toHaveText(`Тетрадь · задача ${n}`);
+    await expect(page.locator("#mode")).toHaveText(`Тетрадь 1 · задача ${n}`);
     for (let move = 0; move < 20; move++) {
       if ((await page.locator("#remaining").textContent()) === "0") break;
       await page.locator("#hint").click();
@@ -180,9 +178,11 @@ test("dead puzzle offers a recovery to a solvable position", async ({
   );
   await start(page);
   await page.locator("#hint").click();
-  await expect(page.locator("#recover-task")).toBeVisible();
-  await page.locator("#recover-task").click();
+  await expect(page.locator("#no-moves-primary")).toHaveText("Отменить 1 ход");
+  await page.locator("#no-moves-primary").click();
   await expect(page.locator("#remaining")).toHaveText("10");
+  await expect(page.locator(".hinted")).toHaveCount(0);
+  await page.locator("#hint").click();
   await expect(page.locator(".hinted")).toHaveCount(2);
   const ids = await page
     .locator(".hinted")
@@ -221,10 +221,10 @@ test("next skips completed tasks and explicit replay remains playable", async ({
   await start(page);
   await pair(page, 0, 1);
   await page.locator("#play-again").click();
-  await expect(page.locator("#mode")).toHaveText("Тетрадь · задача 3");
+  await expect(page.locator("#mode")).toHaveText("Тетрадь 1 · задача 3");
   await page.locator("#book-top").click();
   await page.locator('[data-game="book-v1-2"]').click();
-  await expect(page.locator("#mode")).toHaveText("Тетрадь · задача 2");
+  await expect(page.locator("#mode")).toHaveText("Тетрадь 1 · задача 2");
   await expect(page.locator("#win")).toBeHidden();
 });
 test("fast selection retains the moving cell instead of replacing it", async ({
@@ -248,22 +248,34 @@ test("fast selection retains the moving cell instead of replacing it", async ({
   await start(page);
   await page.evaluate(() => {
     const original = Element.prototype.animate;
+    const play = Animation.prototype.play;
     (window as any).moving = [];
-    Element.prototype.animate = function (...args) {
-      const a = original.apply(this, args);
-      if (a.effect?.getTiming().duration === 170) {
+    const recorded = new WeakSet<Animation>();
+    const observe = (a: Animation) => {
+      const effect = a.effect;
+      if (!recorded.has(a) && effect instanceof KeyframeEffect &&
+          effect.target?.matches("#board button.cell") &&
+          effect.getKeyframes().some(frame => frame.translate && frame.translate !== "0 0")) {
+        recorded.add(a);
         a.pause();
         (window as any).moving.push(a);
       }
+    };
+    Element.prototype.animate = function (...args) {
+      const a = original.apply(this, args);
+      observe(a);
       return a;
     };
+    Animation.prototype.play = function () { play.call(this); observe(this); };
   });
   await pair(page, 0, 1);
+  await expect.poll(() => page.evaluate(() => (window as any).moving.length)).toBeGreaterThan(0);
   await page.evaluate(() =>
     (document.querySelector('[data-index="0"]') as HTMLElement).click(),
   );
   expect(
     await page.evaluate(() =>
+      (window as any).moving.length > 0 &&
       (window as any).moving.every((a: any) => a.effect.target.isConnected),
     ),
   ).toBe(true);

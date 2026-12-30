@@ -1,0 +1,49 @@
+{
+  "source": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+  "sdk": "ru.rustore.sdk:review:10.5.2",
+  "package": "com.seedsbits.game.preview",
+  "apkSha256": "2753d090f0389b2a7c44b1b101b5399a338ef03a44ddcb94f76c67d0df1a4c02",
+  "signing": "temporary CI acceptance certificate; debuggable candidate",
+  "physicalPhone": false,
+  "realForm": "NOT_TESTED_UNPUBLISHED_PREVIEW",
+  "cases": [
+    {
+      "label": "without-store",
+      "status": "not_installed",
+      "launchAttempts": 0,
+      "preparedBackoffSaved": true,
+      "inputRestored": true,
+      "gameProgressPreserved": true,
+      "classes": [
+        "RuStoreNotInstalledException"
+      ]
+    },
+    {
+      "label": "store-installed-no-account",
+      "status": "unauthorized",
+      "launchAttempts": 0,
+      "preparedBackoffSaved": true,
+      "inputRestored": true,
+      "gameProgressPreserved": true,
+      "classes": [
+        "RuStoreUserUnauthorizedException"
+      ]
+    }
+  ],
+  "apkVersion": [
+    "    versionCode=12114 minSdk=24 targetSdk=36",
+    "    versionName=1.1.2"
+  ],
+  "storePackage": [
+    "    primaryCpuAbi=arm64-v8a",
+    "    versionCode=1114003 minSdk=26 targetSdk=37",
+    "    versionName=1.114.0.3"
+  ],
+  "status": "PASS",
+  "runtimeSource": "204145f4956d9f56b508eec05dae75db1cec103e",
+  "run": 46297859699,
+  "job": 141457319551,
+  "artifact": 15324902994,
+  "storeSha256": "8b142e9cec01f9e6db8eee61b65ec81f36e3f156f676b8d4cf2d4c36da3a4e7b",
+  "scope": "real SDK negative scenarios PASS; full demo job also PASS"
+}

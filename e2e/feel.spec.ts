@@ -1,3 +1,4 @@
+import { installLegacyClassic } from "./restore-game";
 import { test, expect, type Page } from "@playwright/test";
 const key = "seeds-bits.progress.v2",
   prefs = "seeds-bits.settings.v1";
@@ -26,13 +27,29 @@ async function seed(
         },
       });
       const animate = Element.prototype.animate;
+      const play = Animation.prototype.play;
+      const recorded = new WeakSet<Animation>();
+      const record = (animation: Animation) => {
+        if (recorded.has(animation)) return;
+        const effect = animation.effect as KeyframeEffect | null;
+        const target = effect?.target as HTMLElement | null;
+        if (!target) return;
+        recorded.add(animation);
+        const entry = {target: target.id || target.className,
+          duration: effect!.getTiming().duration, index: target.dataset.index,
+          digitIndex: target.matches(".digit") ? target.parentElement?.dataset.index : undefined,
+          id: animation.id, translate: effect!.getKeyframes()[0]?.translate};
+        w.effects.push(entry);
+        queueMicrotask(() => { entry.id = animation.id; });
+      };
       Element.prototype.animate = function (frames: any, opts: any) {
-        w.effects.push({
-          target: this.id || this.className,
-          duration: typeof opts === "number" ? opts : opts?.duration,
-          index: (this as HTMLElement).dataset?.index,
-        });
-        return animate.call(this, frames, opts);
+        const animation = animate.call(this, frames, opts);
+        record(animation);
+        return animation;
+      };
+      Animation.prototype.play = function () {
+        play.call(this);
+        record(this);
       };
       if (!sessionStorage.feel) {
         sessionStorage.feel = "1";
@@ -102,6 +119,7 @@ async function seed(
     },
     { key, prefs, o: options },
   );
+  await installLegacyClassic(page);
   await page.goto("/");
   await expect(page.locator("#resume")).toBeVisible();
 }
@@ -184,7 +202,10 @@ for (const mode of ["book-v1-1", "daily-v1-2026-11-09"])
       .poll(
         async () =>
           (await pulses(page)).filter(
-            (x: any) => Array.isArray(x) && x.join(",") === "34,45,42,55,62",
+            (x: any) =>
+              Array.isArray(x) &&
+              x.join(",") ===
+                "18,35,24", // MF-07: ordinary task/day cue; medal and jar accents are separate.
           ).length,
       )
       .toBe(1);
@@ -196,7 +217,8 @@ for (const mode of ["book-v1-1", "daily-v1-2026-11-09"])
     );
     await page.reload();
     await resetEvents(page);
-    await page.locator("#resume").click();
+    if (mode.startsWith("book")) await expect(page.locator("#resume")).toHaveText("Начать · задача 2");
+    else await expect(page.locator("#resume")).toHaveText("Начать");
     await page.waitForTimeout(1700);
     expect((await pulses(page)).filter((x: any) => Array.isArray(x))).toEqual(
       [],
@@ -208,6 +230,7 @@ test("unsaved completion stays quiet, successful retry celebrates once", async (
 }) => {
   await seed(page, { mode: "book-v1-1", board: [5, 5] });
   await page.locator("#resume").click();
+  await expect(page.locator("#dialog")).toBeHidden();
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
     (window as any).failFeel = true;
@@ -220,7 +243,9 @@ test("unsaved completion stays quiet, successful retry celebrates once", async (
   await removePair(page);
   await page.waitForTimeout(300);
   expect(
-    (await pulses(page)).filter((x: any) => Array.isArray(x) && x.length === 5),
+    (await pulses(page)).filter((x: any) =>
+      ["18,35,24", fullPattern].includes(String(x)),
+    ),
   ).toEqual([]);
   await expect(page.locator("#seed-flights i")).toHaveCount(0);
   await page.evaluate(() => ((window as any).failFeel = false));
@@ -229,11 +254,12 @@ test("unsaved completion stays quiet, successful retry celebrates once", async (
     .poll(
       async () =>
         (await pulses(page)).filter(
-          (x: any) => Array.isArray(x) && x.length === 5,
+          (x: any) => String(x) === fullPattern,
         ).length,
     )
     .toBe(1);
   const amount = (await saved(page)).jars.seeds;
+  expect(amount).toBe(344);
   await page.waitForTimeout(800);
   expect((await saved(page)).jars.seeds).toBe(amount);
 });
@@ -264,14 +290,15 @@ test("large addition animates a bounded visible portion and preserves all 1800 c
   await resetEvents(page);
   await page.locator("#add").click();
   await expect(page.locator("#remaining")).toHaveText("1800");
-  await page.waitForTimeout(1400);
-  const effects = await page.evaluate(() =>
+  const addedEffects = () => page.evaluate(() =>
     (window as any).effects.filter(
-      (e: any) => e.duration === 220 && e.index !== undefined,
-    ),
+      (e: any) => e.digitIndex !== undefined && e.id === "board-add",
+    ).map((e: any) => Number(e.digitIndex)) as number[],
   );
-  expect(effects.length).toBeGreaterThan(0);
-  expect(effects.length).toBeLessThanOrEqual(54);
+  await expect.poll(async () => (await addedEffects()).length).toBeGreaterThan(0);
+  const indices = await addedEffects();
+  expect(indices.length).toBeLessThanOrEqual(54);
+  expect(indices.every(index => index >= 900 && index < 1800)).toBe(true);
 });
 
 test("undo flashes exactly the removed pair after a whole row disappears", async ({
@@ -352,7 +379,9 @@ test("reduced motion retains the reward and one tactile result without animated 
   await expect(page.locator("#seed-flights i")).toHaveCount(0);
   expect((await saved(page)).jars.meter).toBe(324);
   expect(
-    (await pulses(page)).filter((x: any) => Array.isArray(x) && x.length === 5),
+    (await pulses(page)).filter(
+      (x: any) => Array.isArray(x) && x.join(",") === "18,35,24",
+    ),
   ).toHaveLength(1);
 });
 
@@ -372,5 +401,187 @@ test("press feedback preserves a touch at the edge of a navigation button", asyn
     touchPoints: [],
   });
   await expect(page.locator("#collection")).toBeVisible();
-  await expect(page.locator(".dialog-head .screen-heading h2")).toHaveText("Тетради");
+  await expect(page.locator(".dialog-head .screen-heading h2")).toHaveText(
+    "Тетрадь 1",
+  );
+});
+
+const fullPattern = "26,64,30,46,18";
+test("slow save holds the full jar through its spill instead of shaking the next jar", async ({
+  page,
+}) => {
+  await seed(page, { meter: 22 });
+  await page.locator("#resume").click();
+  await expect(page.locator("#dialog")).toBeHidden();
+  await page.evaluate(() => {
+    const state = window as any;
+    const request = navigator.locks.request.bind(navigator.locks) as any;
+    state.holdJarSave = true;
+    (navigator.locks as any).request = (...args: any[]) => {
+      if (args[0] === "seeds-save" && state.holdJarSave)
+        return new Promise((resolve) => {
+          state.releaseJarSave = () => {
+            state.holdJarSave = false;
+            resolve(request(...args));
+          };
+        });
+      return request(...args);
+    };
+  });
+  await removePair(page);
+  // A held commit cannot display an earned receipt or start the closing accent.
+  await expect(page.locator("#jar-meter")).toHaveAttribute("data-full", "false");
+  await page.waitForTimeout(600);
+  await expect(page.locator("#jar-spill")).toHaveCount(0);
+  await page.evaluate(() => (window as any).releaseJarSave());
+  await expect(page.locator("#jar-spill i")).toHaveCount(24);
+  await expect(page.locator("#jar-percent")).toHaveText("100%");
+  await expect(page.locator("#jar-name")).toHaveText("Баночка 1");
+  await expect(page.locator("#jar-name")).toHaveText("Баночка 2");
+});
+for (const viewport of [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+])
+  test(`full jar spills once from its mouth and settles at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await seed(page, { meter: 22 });
+    await page.locator("#resume").click();
+    await resetEvents(page);
+    const caption = await page.locator(".jar-caption").boundingBox();
+    await removePair(page);
+    await expect(page.locator("#jar-spill i")).toHaveCount(24);
+    await expect
+      .poll(
+        async () =>
+          (await pulses(page)).filter((p: any) => String(p) === fullPattern)
+            .length,
+      )
+      .toBe(1);
+    const geometry = await page.evaluate(() => {
+      const glass = document
+        .querySelector("#jar-glass")!
+        .getBoundingClientRect();
+      const layer = document.querySelector("#jar-spill")!;
+      const paths = [...layer.children].map((piece) => {
+        const frames = (
+          piece.getAnimations()[0].effect as KeyframeEffect
+        ).getKeyframes();
+        const positions=frames.map(frame=>new DOMMatrixReadOnly(frame.transform as string));
+        const first=positions[0],last=positions.at(-1)!;
+        return { x: first.m41, y: first.m42, endX: last.m41, endY: last.m42,
+          minY:Math.min(...positions.map(position=>position.m42)),
+          endTime:piece.getAnimations()[0].effect!.getComputedTiming().endTime };
+      });
+      const banner=document.querySelector('#ad-space')?.getBoundingClientRect();
+      return {
+        paths,
+        glass: { x: glass.x, top: glass.top, width: glass.width },
+        height: innerHeight,
+        width: innerWidth,
+        floor:banner&&banner.height>0?banner.top-4:innerHeight+14,
+        pointerEvents: getComputedStyle(layer).pointerEvents,
+        overflow: document.documentElement.scrollWidth > innerWidth,
+      };
+    });
+    expect(geometry.pointerEvents).toBe("none");
+    expect(geometry.overflow).toBe(false);
+    expect(
+      geometry.paths.every(
+        (p) =>
+          Math.abs(p.x - (geometry.glass.x + geometry.glass.width / 2)) < 20 &&
+          Math.abs(p.y - geometry.glass.top) < 15 &&
+          p.endX>=7 && p.endX<=geometry.width-7 &&
+          Math.abs(p.endY-geometry.floor)<1 &&
+          Number(p.endTime)>0 && Number(p.endTime)<=2200,
+      ),
+    ).toBe(true);
+    // VA10 explicitly restores a fan/fall rather than the rejected local circle.
+    expect(geometry.paths.some(p=>Math.abs(p.endX-p.x)>54)).toBe(true);
+    expect(geometry.paths.some(p=>p.minY<p.y-5)).toBe(true);
+    expect(await page.locator(".jar-caption").boundingBox()).toEqual(caption);
+    await expect(page.locator("#jar-spill")).toHaveCount(0);
+    await expect(page.locator("#jar-name")).toHaveText("Баночка 2");
+    await page.reload();
+    await page.locator("#resume").click();
+    await resetEvents(page);
+    await page.waitForTimeout(1400);
+    await expect(page.locator("#jar-spill")).toHaveCount(0);
+    expect(
+      (await pulses(page)).filter((p: any) => String(p) === fullPattern),
+    ).toHaveLength(0);
+  });
+
+test("full jar cancellation removes its layer and cannot restart in the menu", async ({
+  page,
+}) => {
+  await seed(page, { meter: 22 });
+  await page.locator("#resume").click();
+  await removePair(page);
+  await expect(page.locator("#jar-spill i")).toHaveCount(24);
+  await page.locator("#menu").click();
+  await resetEvents(page);
+  await expect(page.locator("#jar-spill")).toHaveCount(0);
+  await page.waitForTimeout(1400);
+  expect(await pulses(page)).toEqual([]);
+  await page.locator("#resume").click();
+  await expect(page.locator("#jar-name")).toHaveText("Баночка 2");
+  await expect(page.locator("#jar-spill")).toHaveCount(0);
+});
+
+test("reduced motion and failed saves do not start a full jar spill", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seed(page, { meter: 22 });
+  await page.locator("#resume").click();
+  await expect(page.locator("#dialog")).toBeHidden();
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "seeds-bits.progress.v2")
+        throw new DOMException("Full", "QuotaExceededError");
+      return write.call(this, key, value);
+    };
+  });
+  await resetEvents(page);
+  await removePair(page);
+  await expect(page.locator("#save-notice")).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.locator("#jar-spill")).toHaveCount(0);
+  expect(
+    (await pulses(page)).filter((p: any) => String(p) === fullPattern),
+  ).toHaveLength(0);
+  expect(await page.evaluate(() => (window as any).effects)).toEqual([]);
+});
+
+test("a saved full jar respects reduced motion and explicit vibration opt-out", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seed(page, { meter: 22, vibration: false });
+  await page.locator("#resume").click();
+  await resetEvents(page);
+  await removePair(page);
+  await page.waitForTimeout(300);
+  expect((await saved(page)).jars.meter).toBe(24);
+  await expect(page.locator("#jar-spill")).toHaveCount(0);
+  expect(await pulses(page)).toEqual([]);
+  expect(await page.evaluate(() => (window as any).effects)).toEqual([]);
+});
+
+test("rotation cancels the spill instead of leaving trajectories over a new layout", async ({
+  page,
+}) => {
+  await seed(page, { meter: 22 });
+  await page.locator("#resume").click();
+  await removePair(page);
+  await expect(page.locator("#jar-spill i")).toHaveCount(24);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator("#jar-spill")).toHaveCount(0);
+  await page.waitForTimeout(600);
+  await expect(page.locator("#jar-spill")).toHaveCount(0);
 });

@@ -1,3 +1,5 @@
+import { installLegacyClassic } from "./restore-game";
+import { openBookPicker } from "./book-controls";
 import { test, expect, type Page } from "@playwright/test";
 async function boot(page: Page) {
   await page.addInitScript(() =>
@@ -6,6 +8,7 @@ async function boot(page: Page) {
       JSON.stringify({ tutorialDone: true }),
     ),
   );
+  await installLegacyClassic(page);
   await page.goto("/");
 }
 test("direct game shortcuts return to the game; collection calendar returns to its origin", async ({
@@ -29,23 +32,28 @@ test("direct game shortcuts return to the game; collection calendar returns to i
   await page.keyboard.press("Escape");
   await expect(page.locator("#dialog")).toBeHidden();
 });
-test("notebooks have meaningful selection, progress and a recoverable empty filter", async ({
+test("notebooks have meaningful selection, progress and an unfiltered catalogue", async ({
   page,
 }) => {
   await boot(page);
   await page.locator("#book-mode").click();
+  await openBookPicker(page);
   await page.locator('[data-volume="4"]').click();
-  await expect(page.locator('[data-volume="4"]')).toHaveAttribute(
+  await expect(page.locator(".dialog-head .screen-heading h2")).toContainText("5");
+  await page.locator("#collection-back").click();
+  await expect(page.locator('[data-volume="0"]')).toHaveAttribute(
     "aria-pressed",
     "true",
   );
   await expect(page.locator('[data-volume="4"]')).toBeFocused();
   expect(await page.locator("[data-volume][style*=cover-hue]").count()).toBe(0);
-  await expect(page.locator("[data-volume] progress")).toHaveCount(10);
-  await page.locator("#book-filter").selectOption("done");
-  await expect(page.locator("#book-filter-reset")).toBeVisible();
-  await page.locator("#book-filter-reset").click();
-  await expect(page.locator("[data-volume]")).toHaveCount(10);
+  await expect(page.locator("[data-volume] small")).toHaveCount(20);
+  await openBookPicker(page);
+  await expect(page.locator("#book-filter, #toggle-book-filter")).toHaveCount(0);
+  await page.locator("#book-section-themes").click();
+  await expect(page.locator("[data-volume]")).toHaveCount(4);
+  await page.locator("#book-section-main").click();
+  await expect(page.locator("[data-volume]")).toHaveCount(20);
 });
 test("compact calendar picker retains focus and dates, with usable day targets at 320px", async ({
   page,
@@ -157,14 +165,14 @@ test("collection tabs and settings remain readable with enlarged text and reduce
           .querySelector("#collection-back")!
           .getBoundingClientRect()
           .toJSON(),
-        close: document
-          .querySelector("#close")!
+        edge: document
+          .querySelector("#dialog")!
           .getBoundingClientRect()
           .toJSON(),
       };
     });
     expect(header.text.left).toBeGreaterThanOrEqual(header.back.right);
-    expect(header.text.right).toBeLessThanOrEqual(header.close.left);
+    expect(header.text.right).toBeLessThanOrEqual(header.edge.right);
     await page.screenshot({
       path: `test-results/ui-polish/${id}-large-text.png`,
       animations: "disabled",

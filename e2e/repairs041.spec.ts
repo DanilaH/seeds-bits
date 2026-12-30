@@ -1,4 +1,10 @@
+import { openClassicNew } from "./restore-game";
+import { installLegacyClassic } from "./restore-game";
+import { returnToGame } from "./restore-game";
+import { openBookPicker } from "./book-controls";
 import { test, expect } from "@playwright/test";
+import { CLASSIC_START_COUNTS } from "../src/classic-generator";
+import { occupied } from "../src/core";
 const KEY = "seeds-bits.progress.v2";
 const snapshot = (board: number[]) => ({
   board,
@@ -21,19 +27,19 @@ const state = () => ({
     unassisted: 3,
   },
 });
-async function seed(page: any, p: any = state()) {
+async function seed(page: any, p: any = state(), sound?: boolean) {
   await page.addInitScript(
-    ({ key, p }: any) => {
+    ({ key, p, sound }: any) => {
       if (!sessionStorage.getItem("seeded")) {
         sessionStorage.setItem("seeded", "yes");
         localStorage.setItem(
           "seeds-bits.settings.v1",
-          JSON.stringify({ tutorialDone: true }),
+          JSON.stringify({ tutorialDone: true, sound }),
         );
         localStorage.setItem(key, JSON.stringify(p));
       }
     },
-    { key: KEY, p },
+    { key: KEY, p, sound },
   );
 }
 async function data(page: any) {
@@ -55,6 +61,7 @@ test("A01 damage isolated to metadata does not discard valid tasks and boards", 
   const p = state();
   p.meta.completed = -1;
   await seed(page, p);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#progress-open").click();
   expect(
@@ -69,7 +76,7 @@ test("A01 damage isolated to metadata does not discard valid tasks and boards", 
     path: "test-results/repairs041/corrupt-meta.png",
   });
   await expect(page.locator(".progress-stats dd").first()).toHaveText(
-    "1 из 2400",
+    "1 из 2496",
   );
 });
 test("A02 unsupported future metadata is not overwritten by ordinary interaction", async ({
@@ -78,11 +85,11 @@ test("A02 unsupported future metadata is not overwritten by ordinary interaction
   const p = state();
   p.meta.version = 99;
   await seed(page, p);
+  await installLegacyClassic(page);
   await page.goto("/");
-  await page.locator("#resume").click();
-  await page.locator('[data-index="0"]').click();
-  await page.locator('[data-index="9"]').click();
-  await page.waitForTimeout(300);
+  await page.locator("#classic-mode").click();
+  await expect(page.locator("#dialog")).toBeVisible();
+  await expect(page.locator("#classic-new-sheet")).toBeHidden();
   const actual = await data(page);
   console.log("FUTURE_SCHEMA", actual.meta);
   expect(
@@ -97,6 +104,7 @@ test("A03 failed save must not open a newly selected task as if persisted", asyn
   page,
 }) => {
   await seed(page);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.evaluate(() => {
     const orig = Storage.prototype.setItem;
@@ -123,6 +131,7 @@ test("A04 finished result, reload and restart count exactly once per attempt", a
   page,
 }) => {
   await seed(page);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#resume").click();
   await pair(page);
@@ -131,16 +140,23 @@ test("A04 finished result, reload and restart count exactly once per attempt", a
   await page.reload();
   await page.locator("#progress-open").click();
   await expect(page.locator(".progress-stats dd")).toHaveText([
-    "1 из 2400",
+    "1 из 2496",
     "0",
     "6",
     "4",
   ]);
-  await page.locator("#close").click();
-  await page.locator("#play-again").click();
-  await expect(page.locator("#remaining")).toHaveText("28");
-  expect((await data(page)).meta.attempts.classic.completed).toBe(false);
-  expect((await data(page)).meta.completed).toBe(6);
+  await page.locator("#collection-back").click();
+  await expect(page.locator("#resume")).toHaveText("Начать");
+  await openClassicNew(page,1);
+  await expect(page.locator("#win")).toBeHidden();
+  const saved = await data(page);
+  const board = saved.sessions.classic.current.board;
+  const count = occupied(board);
+  expect(CLASSIC_START_COUNTS[1]).toContain(count);
+  await expect(page.locator("#remaining")).toHaveText(String(count));
+  expect(saved.meta.classicRun.current.board).toEqual(board);
+  expect(saved.meta.attempts.classic.completed).toBe(false);
+  expect(saved.meta.completed).toBe(6);
 });
 test("A05 record of solved daily remains in statistics when device clock moves backward", async ({
   page,
@@ -149,6 +165,7 @@ test("A05 record of solved daily remains in statistics when device clock moves b
   const p = state();
   p.done.push("daily-v1-2026-10-20");
   await seed(page, p);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#progress-open").click();
   console.log(
@@ -162,6 +179,7 @@ test("A06 midnight calendar refresh preserves keyboard focus on the current cont
 }) => {
   await page.clock.install({ time: new Date("2026-10-20T23:59:59") });
   await seed(page);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#calendar-open").click();
   await page.locator('[data-game="daily-v1-2026-10-10"]').focus();
@@ -184,13 +202,15 @@ test("A07 completed first notebook leads to next volume and keeps reachable repl
   };
   p.done = Array.from({ length: 23 }, (_, i) => `book-v1-${i + 1}`);
   await seed(page, p);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#resume").click();
   await pair(page);
-  await expect(page.locator("#play-again")).toHaveText("Следующая тетрадь");
+  await expect(page.locator("#play-again")).toHaveText("Тетрадь 2 · задача 1");
   await page.locator("#play-again").click();
   await expect(page.locator("#mode")).toHaveText("Тетрадь 2 · задача 1");
   await page.locator("#book-top").click();
+  await openBookPicker(page);
   await page.locator('[data-volume="0"]').click();
   await expect(page.locator(".task.done")).toHaveCount(24);
   await page.locator('[data-game="book-v1-24"]').click();
@@ -202,21 +222,24 @@ test("A08 offline already loaded APK web assets remain playable and save/reload"
   context,
 }) => {
   await seed(page);
+  await installLegacyClassic(page);
   await page.goto("/");
   await context.setOffline(true);
   await page.locator("#resume").click();
   await pair(page);
   expect((await data(page)).meta.completed).toBe(6);
+  await expect(page.locator("#win")).toBeVisible();
   await context.setOffline(false);
   await page.reload();
-  await page.locator("#resume").click();
-  await expect(page.locator("#win")).toBeVisible();
+  await expect(page.locator("#resume")).toHaveText("Начать");
+  expect((await data(page)).meta.completed).toBe(6);
 });
 test("A09 reduced motion has no running decorative animations during selection and menus", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await seed(page);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#resume").click();
   await page.locator('[data-index="0"]').click();
@@ -242,6 +265,7 @@ test("A10 portrait, landscape, dark and enlarged type screens are reachable; cap
   page,
 }) => {
   await seed(page);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.emulateMedia({ reducedMotion: "reduce" });
   const measurements: any[] = [];
@@ -322,6 +346,7 @@ test("A11 scrolling a long board during pair animations preserves nodes and undo
   const p: any = state();
   p.sessions.classic.current = snapshot(Array(1800).fill(1));
   await seed(page, p);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#resume").click();
   await page.evaluate(() => {
@@ -344,7 +369,7 @@ test("A11 scrolling a long board during pair animations preserves nodes and undo
   await page.locator("#viewport").evaluate((e) => (e.scrollTop = 1300));
   await page.locator("#menu").click();
   await page.locator("#progress-open").click();
-  await page.locator("#close").click();
+  await returnToGame(page);
   expect(
     await page.locator("#viewport").evaluate((e) => e.scrollTop),
   ).toBeGreaterThan(1000);
@@ -359,8 +384,10 @@ test("A12 fast contradictory inputs during removal cannot create extra result or
   page,
 }) => {
   await seed(page);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#resume").click();
+  await expect(page.locator("#dialog")).toBeHidden();
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.evaluate(() => {
@@ -380,12 +407,12 @@ test("A12 fast contradictory inputs during removal cannot create extra result or
   expect((await data(page)).meta.completed).toBe(6);
   expect(errors).toEqual([]);
 });
-test("A13 no forced audio; enabling sound creates feedback, disabling stops new sounds", async ({
+test("A13 explicit mute is honored and enabling sound plays the recorded feedback", async ({
   page,
 }) => {
   const p = state();
   p.sessions.classic.current = snapshot([5, 5, 5, 5]);
-  await seed(page, p);
+  await seed(page, p, false);
   const removePair = async () => {
     await page.locator('[data-index="0"]').click();
     await page.locator('[data-index="1"]').click();
@@ -393,53 +420,56 @@ test("A13 no forced audio; enabling sound creates feedback, disabling stops new 
     await expect(page.locator("#undo")).toBeEnabled();
   };
   await page.addInitScript(() => {
-    (window as any).tones = 0;
-    const Original = window.AudioContext;
-    window.AudioContext = class extends Original {
-      createOscillator() {
-        (window as any).tones++;
-        return super.createOscillator();
-      }
+    (window as any).plays = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      (window as any).plays++;
+      start.apply(this, args);
     };
   });
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#resume").click();
   await removePair();
-  expect(await page.evaluate(() => (window as any).tones)).toBe(0);
+  expect(await page.evaluate(() => (window as any).plays)).toBe(0);
   await page.locator("#undo").click();
   await page.locator("#menu").click();
   await page.locator("#settings-open").click();
   await page.locator("#sound").check();
-  await page.locator("#close").click();
+  await returnToGame(page);
   await removePair();
-  expect(await page.evaluate(() => (window as any).tones)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => (window as any).plays)).toBeGreaterThan(0);
   await page.locator("#undo").click();
   await page.locator("#menu").click();
   await page.locator("#settings-open").click();
   await page.locator("#sound").uncheck();
-  const tonesBefore = await page.evaluate(() => (window as any).tones);
-  await page.locator("#close").click();
+  const playsBefore = await page.evaluate(() => (window as any).plays);
+  await returnToGame(page);
   await removePair();
-  expect(await page.evaluate(() => (window as any).tones)).toBe(tonesBefore);
+  expect(await page.evaluate(() => (window as any).plays)).toBe(playsBefore);
 });
 test("A14 old tab cannot discard new statistics, and reload latest recovers them", async ({
   page,
   context,
 }) => {
   await seed(page);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#resume").click();
-  const stale = await context.newPage();
-  await stale.goto("/");
-  await stale.locator("#resume").click();
-  await pair(page);
-  await stale.locator('[data-index="0"]').click();
-  await stale.locator('[data-index="1"]').click();
-  await expect(stale.locator("#save-notice")).toContainText("другой вкладке");
-  await stale.locator("#load-latest").click();
-  await expect(stale.locator("#dialog")).toBeVisible();
-  await stale.locator("#progress-open").click();
-  await expect(stale.locator(".progress-stats dd").nth(2)).toHaveText("6");
+  const newer = await context.newPage();
+  await newer.goto("/");
+  await newer.locator("#resume").click();
+  await expect(newer.locator("#dialog")).toBeHidden();
+  await pair(newer);
+  await expect.poll(async () => (await data(newer)).meta.completed).toBe(6);
+  await page.bringToFront();
+  await page.locator('[data-index="0"]').click();
+  await page.locator('[data-index="1"]').click();
+  await expect(page.locator("#save-notice")).toContainText("другой вкладке");
+  await page.locator("#load-latest").click();
+  await expect(page.locator("#dialog")).toBeVisible();
+  await page.locator("#progress-open").click();
+  await expect(page.locator(".progress-stats dd").nth(2)).toHaveText("6");
 });
 test("A15 solved final available day leads back to usable archive without future access", async ({
   page,
@@ -449,6 +479,7 @@ test("A15 solved final available day leads back to usable archive without future
   p.active = "daily-v1-2025-01-01";
   p.sessions[p.active] = { rules: 1, current: snapshot([5, 5]), history: [] };
   await seed(page, p);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#resume").click();
   await pair(page);
@@ -475,6 +506,7 @@ test("A16 long saved history retains responsiveness and measures actual save cos
     snapshot(Array(1800).fill(1)),
   );
   await seed(page, p);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.locator("#resume").click();
   await page.evaluate(() => {
@@ -514,12 +546,14 @@ test("A17 accessibility contrast and motion timing measurements on actual built 
   page,
 }) => {
   await seed(page);
+  await installLegacyClassic(page);
   await page.goto("/");
   const results: any[] = [];
   for (const dark of [false, true]) {
     await page.locator("#settings-open").click();
     await page.locator("#dark").setChecked(dark);
     await page.locator("#settings-back").click();
+    await expect(page.locator("#menu-content")).toBeVisible();
     results.push(
       await page.evaluate(() => ({
         theme: document.documentElement.dataset.theme,
@@ -555,6 +589,7 @@ test("failed switch can retry without lost attempt or rapid-click double transit
   page,
 }) => {
   await seed(page);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
@@ -581,42 +616,40 @@ test("failed switch can retry without lost attempt or rapid-click double transit
   expect((await data(page)).active).toBe("book-v1-2");
   await page.reload();
   await page.locator("#resume").click();
-  await expect(page.locator("#mode")).toHaveText("Тетрадь · задача 2");
+  await expect(page.locator("#mode")).toHaveText("Тетрадь 1 · задача 2");
 });
 
 test("backup recovery is explicit and survives reload", async ({ page }) => {
   await seed(page);
+  await installLegacyClassic(page);
   await page.goto("/");
   await page.evaluate((key) => {
     const p = JSON.parse(localStorage.getItem(key)!);
     p.done = ["book-v1-1", "book-v1-2"];
+    // A valid recovery bundle includes immutable revision assignments for every known slot.
+    if(p.version===8)p.bookRevisions={...p.bookRevisions,"book-v1-1":1,"book-v1-2":1};
     localStorage.setItem(key + ".recovery", JSON.stringify(p));
   }, KEY);
   await page.reload();
   await page.locator("#restore-backup").click();
-  await expect(page.locator("#book-count")).toHaveText("2 из 2400 решено");
+  await expect(page.locator("#book-count")).toHaveText("Тетрадь 1 · задача 3 · 2/24");
   expect((await data(page)).done).toEqual(["book-v1-1", "book-v1-2"]);
 });
 
-test("compact home keeps settings within first viewport and touch targets at least 44px", async ({
+test("compact home can reach settings and its touch targets are at least 44px", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await seed(page);
+  await installLegacyClassic(page);
   await page.goto("/");
   await expect(page.locator("#dialog")).toBeVisible();
+  await page.locator("#settings-open").scrollIntoViewIfNeeded();
+  await expect(page.locator("#settings-open")).toBeInViewport({ratio:.98});
+  await page.locator("#settings-open").click();
+  await expect(page.locator("#settings-panel")).toBeVisible();
   expect(
-    await page
-      .locator("#dialog")
-      .evaluate((e) => e.scrollHeight <= e.clientHeight),
-  ).toBe(true);
-  expect(
-    await page
-      .locator("#settings-open")
-      .evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight),
-  ).toBe(true);
-  expect(
-    await page.locator(".home-links button").evaluateAll((es) =>
+    await page.locator(".home-links button:visible").evaluateAll((es) =>
       // Animated translation may yield 43.999996 for a 44 CSS-pixel target.
       es.every(
         (e) => Math.round(e.getBoundingClientRect().height * 100) / 100 >= 44,

@@ -8,6 +8,12 @@
   --selected: #e1eee7;
   --highlight: #eef3ed;
   --button: #f0f4f0;
+  --easier-bg: #e4f0e9;
+  --easier-ink: #285d46;
+  --same-bg: #315f85;
+  --same-ink: #ffffff;
+  --harder-bg: #f9e9d6;
+  --harder-ink: #864810;
   background: #edf1ed;
 }
 :root[data-theme="dark"] {
@@ -19,6 +25,12 @@
   --selected: #304e43;
   --highlight: #283b33;
   --button: #26352e;
+  --easier-bg: #284637;
+  --easier-ink: #c4e4ca;
+  --same-bg: #bad2eb;
+  --same-ink: #1c3447;
+  --harder-bg: #4d3929;
+  --harder-ink: #efcb98;
   background: #141d19;
 }
 button,
@@ -76,7 +88,7 @@ progress,
 .cell.hinted.selected {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
-.game.short-board:not(:has(#lesson:not([hidden]))) #viewport {
+.game.short-board:is(#app .game) #viewport {
   flex: 0 1 auto;
   max-height: 52dvh;
 }
@@ -86,6 +98,8 @@ progress,
 .status-wrap {
   min-height: 56px;
   padding-top: 10px;
+  /* Long Add feedback must start inside the scrollable status area. */
+  justify-content: safe center;
 }
 #status {
   font-size: 13px;
@@ -186,7 +200,7 @@ dialog:not([data-screen="home"]) .dialog-head {
   width: 100%;
   max-width: 440px;
   z-index: 5;
-  align-items: start;
+  align-items: center;
   background: var(--paper);
   box-shadow: 0 -24px 0 var(--paper);
   pointer-events: auto;
@@ -220,9 +234,8 @@ dialog:not([data-screen="home"]) .dialog-head > h2 {
   display: none;
 }
 dialog:not([data-screen="home"]) #close {
-  position: absolute;
-  right: 0;
-  top: 0;
+  position: static;
+  flex: 0 0 44px;
   pointer-events: auto;
   background: var(--paper);
 }
@@ -429,8 +442,25 @@ progress::-moz-progress-bar {
   margin: 12px 0;
 }
 .calendar .task {
+  aspect-ratio: auto;
+  min-width: 0;
   min-height: 44px;
   font-size: 15px;
+}
+/* Seven touch targets need the narrow screen's full rail. Keep the other
+   calendar content aligned with the usual 18px inset, without clipped bleed. */
+@media (max-width: 380px) {
+  #dialog[data-screen="calendar"] {
+    padding-inline: 3px;
+  }
+  #dialog[data-screen="calendar"] .dialog-head,
+  #dialog[data-screen="calendar"] #collection > :not(.calendar) {
+    width: calc(100% - 30px);
+    margin-inline: auto;
+  }
+  #dialog[data-screen="calendar"] .calendar-today {
+    display: block;
+  }
 }
 .calendar > span {
   padding: 4px 0;
@@ -439,8 +469,6 @@ progress::-moz-progress-bar {
 .collection-tabs {
   display: flex;
   gap: 4px;
-  background: var(--button);
-  border-radius: 8px;
   padding: 3px;
   margin: 0 0 20px;
 }
@@ -565,9 +593,6 @@ progress::-moz-progress-bar {
 }
 @media (max-width: 350px) {
   .calendar {
-    width: calc(100% + 36px);
-    margin-left: -18px;
-    margin-right: -18px;
     gap: 1px;
   }
   .calendar .task {
@@ -601,7 +626,7 @@ progress::-moz-progress-bar {
   }
 }
 @media (orientation: landscape) and (min-width: 540px) and (max-height: 600px) {
-  .game.short-board:not(:has(#lesson:not([hidden]))) #viewport {
+  .game.short-board:is(#app .game) #viewport {
     max-height: none;
   }
   .game.short-board > footer {
@@ -609,7 +634,7 @@ progress::-moz-progress-bar {
   }
 }
 @media (orientation: landscape) and (min-width: 760px) and (min-height: 601px) {
-  .game:not(:has(#lesson:not([hidden]))) {
+  .game:is(#app .game) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 240px;
     grid-template-rows: auto auto auto minmax(0, 1fr) auto;
@@ -626,46 +651,46 @@ progress::-moz-progress-bar {
       max(24px, var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
     margin: 24px auto;
   }
-  .game:not(:has(#lesson:not([hidden]))) > header {
+  .game:is(#app .game) > header {
     grid-column: 2;
     grid-row: 1;
   }
-  .game:not(:has(#lesson:not([hidden]))) > .game-meta {
+  .game:is(#app .game) > .game-meta {
     grid-column: 2;
     grid-row: 2;
     flex-wrap: wrap;
     gap: 8px;
   }
-  .game:not(:has(#lesson:not([hidden]))) > #page-progress {
+  .game:is(#app .game) > #page-progress {
     grid-column: 2;
     grid-row: 3;
     flex-wrap: wrap;
     gap: 8px;
   }
-  .game:not(:has(#lesson:not([hidden]))) > #viewport {
+  .game:is(#app .game) > #viewport {
     grid-column: 1;
     grid-row: 1 / 6;
     max-height: none;
     min-width: 0;
   }
-  .game:not(:has(#lesson:not([hidden]))) #board-wrap {
+  .game:is(#app .game) #board-wrap {
     max-width: 720px;
     margin: 0 auto;
   }
-  .game:not(:has(#lesson:not([hidden]))) > .status-wrap {
+  .game:is(#app .game) > .status-wrap {
     grid-column: 2;
     grid-row: 4;
     overflow: auto;
     min-height: 0;
     align-self: end;
   }
-  .game:not(:has(#lesson:not([hidden]))) > footer {
+  .game:is(#app .game) > footer {
     grid-column: 2;
     grid-row: 5;
     margin-top: 0;
   }
-  .game:not(:has(#lesson:not([hidden]))) #save-notice,
-  .game:not(:has(#lesson:not([hidden]))) #read-notice {
+  .game:is(#app .game) #save-notice,
+  .game:is(#app .game) #read-notice {
     grid-column: 1 / -1;
   }
 }
@@ -675,7 +700,7 @@ progress::-moz-progress-bar {
   }
 }
 @media (orientation: landscape) and (min-width: 760px) and (min-height: 601px) {
-  .game.short-board:not(:has(#lesson:not([hidden]))) #viewport {
+  .game.short-board:is(#app .game) #viewport {
     max-height: none;
   }
 }
@@ -709,12 +734,12 @@ progress::-moz-progress-bar {
   padding-top: 48px;
 }
 @media (orientation: portrait) {
-  .game.short-board:not(:has(#lesson:not([hidden]))) #viewport {
+  .game.short-board:is(#app .game) #viewport {
     min-height: 120px;
   }
 }
 @media (orientation: landscape) and (min-width: 760px) and (min-height: 601px) {
-  .game:not(:has(#lesson:not([hidden]))) #hint-jump {
+  .game:is(#app .game) #hint-jump {
     position: static;
     transform: none;
     white-space: normal;
@@ -757,13 +782,14 @@ progress::-moz-progress-bar {
     max(20px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
     max(24px, var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
 }
-#dialog[data-screen="home"][data-entry="root"] .dialog-head {
+#dialog[data-screen="home"] .dialog-head,
+#dialog[data-screen="home"][data-entry="root"] #close {
   display: none;
 }
-#dialog[data-screen="home"][data-entry="pause"] .dialog-head {
-  max-width: 1040px;
-  height: 36px;
-  margin: 0 auto 4px;
+@media (orientation: portrait) and (max-width: 460px) {
+  #dialog[data-screen="home"][data-entry="pause"] .home-title h1 {
+    font-size: clamp(24px, 8vw, 36px);
+  }
 }
 #menu-content {
   display: flex;
@@ -774,18 +800,25 @@ progress::-moz-progress-bar {
   min-height: min-content;
   margin: 0 auto;
 }
-#dialog[data-entry="pause"] #menu-content {
-  height: calc(100% - 40px);
-}
 .home-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   flex-shrink: 0;
   padding: 0;
   text-align: left;
 }
 .home-title h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 44px;
   line-height: 1.1;
   letter-spacing: -2px;
+}
+.home-title #close {
+  flex: 0 0 44px;
+  min-height: 44px;
 }
 .home-layout {
   display: flex;
@@ -1238,20 +1271,20 @@ progress::-moz-progress-bar {
   }
 }
 @media (orientation: landscape) and (min-width: 540px) {
-  .game:not(:has(#lesson:not([hidden]))) {
+  .game:is(#app .game) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 220px;
     grid-template-rows: auto auto auto minmax(0, 1fr);
     gap: 0 24px;
   }
-  .game:not(:has(#lesson:not([hidden]))) > .game-top {
+  .game:is(#app .game) > .game-top {
     display: block;
     grid-column: 2;
     grid-row: 3;
     min-width: 0;
     align-self: start;
   }
-  .game:not(:has(#lesson:not([hidden]))) > .game-actions {
+  .game:is(#app .game) > .game-actions {
     display: flex;
     flex-direction: column;
     grid-column: 2;
@@ -1259,21 +1292,21 @@ progress::-moz-progress-bar {
     min-width: 0;
     min-height: 0;
   }
-  .game:not(:has(#lesson:not([hidden]))) > #viewport {
+  .game:is(#app .game) > #viewport {
     grid-column: 1;
     grid-row: 3 / 5;
     min-height: 0;
     max-height: none;
   }
-  .game:not(:has(#lesson:not([hidden]))) > #read-notice {
+  .game:is(#app .game) > #read-notice {
     grid-column: 1 / -1;
     grid-row: 1;
   }
-  .game:not(:has(#lesson:not([hidden]))) > #save-notice {
+  .game:is(#app .game) > #save-notice {
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  .game:not(:has(#lesson:not([hidden]))) .game-top > header {
+  .game:is(#app .game) .game-top > header {
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     min-height: 48px;
@@ -1313,19 +1346,19 @@ progress::-moz-progress-bar {
     margin-top: 0;
     padding-top: 8px;
   }
-  .game.short-board:not(:has(#lesson:not([hidden]))) {
+  .game.short-board:is(#app .game) {
     grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr);
   }
-  .game.short-board:not(:has(#lesson:not([hidden]))) > .game-top {
+  .game.short-board:is(#app .game) > .game-top {
     align-self: end;
   }
-  .game.short-board:not(:has(#lesson:not([hidden]))) > .game-actions {
+  .game.short-board:is(#app .game) > .game-actions {
     align-self: start;
   }
   .game.short-board .game-actions .status-wrap {
     flex: 0 1 auto;
   }
-  .game.short-board:not(:has(#lesson:not([hidden]))) #viewport {
+  .game.short-board:is(#app .game) #viewport {
     display: flex;
     align-items: center;
   }
@@ -1341,14 +1374,14 @@ progress::-moz-progress-bar {
   }
 }
 @media (orientation: landscape) and (min-width: 540px) and (max-height: 600px) {
-  .game:not(:has(#lesson:not([hidden]))) {
+  .game:is(#app .game) {
     grid-template-columns: minmax(0, 1fr) 190px;
     column-gap: 18px;
   }
   .game-top header .brand {
     font-size: 18px;
   }
-  .game:not(:has(#lesson:not([hidden]))) .game-top > header {
+  .game:is(#app .game) .game-top > header {
     min-height: 44px;
   }
   .game-top .game-meta {
@@ -1373,13 +1406,6 @@ progress::-moz-progress-bar {
   }
   .home-title h1 {
     font-size: 26px;
-  }
-  #dialog[data-screen="home"][data-entry="pause"] .dialog-head {
-    height: 24px;
-    margin: 0;
-  }
-  #dialog[data-entry="pause"] #menu-content {
-    height: calc(100% - 24px);
   }
   .home-layout {
     padding-block: 8px;
@@ -1427,9 +1453,6 @@ progress::-moz-progress-bar {
   }
 }
 @media (max-height: 420px) and (orientation: landscape) {
-  #dialog[data-entry="pause"] .home-title {
-    display: none;
-  }
   .home-title h1 {
     font-size: 26px;
   }
@@ -1441,25 +1464,22 @@ progress::-moz-progress-bar {
   }
 }
 
-/* Advertising uses a permanent bottom shelf in both orientations. Its empty
-   background is the game's paper, not the contrasting outer canvas. */
+/* A compact stable shelf in both orientations uses the game's paper. */
 :root.has-mobile-ads,
 .has-mobile-ads body,
 .has-mobile-ads #app,
 .has-mobile-ads #ad-space {
   background: var(--paper);
 }
-.has-mobile-ads .game:not(:has(#lesson:not([hidden]))) {
+.has-mobile-ads .game:is(#app .game) {
   height: calc(100dvh - var(--ad-reserve));
-  padding-bottom: 8px;
+  padding-bottom: 0;
   margin-block: 0;
   box-shadow: none;
   border-radius: 0;
 }
-@media (orientation: landscape) {
-  :root.has-mobile-ads {
-    --banner-height: 60px;
-  }
+.has-mobile-ads .game:is(#app .game) .game-actions footer {
+  padding-bottom: 4px;
 }
 @media (orientation: landscape) and (max-height: 420px) {
   .has-mobile-ads .game-top > header {
@@ -1468,7 +1488,7 @@ progress::-moz-progress-bar {
     gap: 0 4px;
   }
   .has-mobile-ads
-    .game:not(:has(#lesson:not([hidden])))
+    .game:is(#app .game)
     .game-top
     header
     .jar-meter {
@@ -1503,11 +1523,11 @@ progress::-moz-progress-bar {
   .has-mobile-ads .game-actions footer {
     padding-block: 4px;
   }
-  .has-mobile-ads .game.short-board:not(:has(#lesson:not([hidden]))) {
+  .has-mobile-ads .game.short-board:is(#app .game) {
     grid-template-rows: auto auto auto minmax(0, 1fr);
   }
   .has-mobile-ads
-    .game.short-board:not(:has(#lesson:not([hidden])))
+    .game.short-board:is(#app .game)
     > .game-actions {
     align-self: stretch;
   }
@@ -1692,23 +1712,27 @@ button.cell:is(:active, .is-pressed) {
   visibility: hidden;
 }
 header .jar-caption {
-  flex: 0 0 94px;
+  flex: 1 1 94px;
   width: 94px;
   min-width: 0;
 }
 header .jar-caption strong {
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 header .jar-level {
   display: flex;
-  gap: 7px;
+  gap: 4px;
   align-items: center;
-  line-height: 18px;
+  line-height: 1.25;
 }
 #jar-percent {
-  min-width: 4ch;
+  min-width: 0;
+  white-space: nowrap;
 }
 #jar-collected {
+  display: inline-flex;
+  flex: 0 0 14px;
   color: var(--accent);
   visibility: hidden;
 }
@@ -1772,9 +1796,16 @@ header .jar-level {
   fill: none;
 }
 .medal-ribbon {
-  fill: #8b9eaf;
-  stroke: #687e90;
+  fill: #8fa4b2;
+  stroke: #607b8a;
   stroke-width: 1;
+  stroke-linejoin: round;
+}
+.medal-fold {
+  fill: none;
+  stroke: #e8f0f3;
+  stroke-width: 1;
+  opacity: 0.55;
 }
 .medal-base {
   fill: color-mix(in srgb, var(--metal) 10%, var(--paper));
@@ -1788,15 +1819,29 @@ header .jar-level {
   stroke-width: 1;
   opacity: 0.6;
 }
-.medal-liquid {
+.medal-liquid,
+.medal-ink-level {
   transform-box: fill-box;
   transform-origin: center bottom;
 }
 .medal-emblem {
-  stroke: color-mix(in srgb, var(--metal) 60%, var(--ink));
-  stroke-width: 1.8;
+  fill: none;
+  stroke: color-mix(in srgb, var(--metal) 42%, var(--ink));
+  stroke-width: 1.45;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.medal-emblem.on-metal {
+  stroke: var(--metal-ink);
+}
+.win-symbol {
+  display: grid;
+  place-items: center;
+}
+.win-symbol .seed-icon {
+  width: 54%;
+  height: 54%;
+  stroke-width: 1.8;
 }
 .medal-check {
   stroke: var(--ink);
@@ -1911,11 +1956,6 @@ header .jar-level {
     width: 65px;
   }
 }
-/* Long counters remain available to assistive tech; names can yield at large text sizes. */
-header .jar-caption strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .action-label {
   max-width: 100%;
   white-space: nowrap;
@@ -1956,7 +1996,7 @@ header .jar-caption strong {
   padding-inline: 1px;
 }
 @media (orientation: landscape) and (min-width: 540px) {
-  .game:not(:has(#lesson:not([hidden]))) .game-actions footer .action {
+  .game:is(#app .game) .game-actions footer .action {
     font-size: 12px;
     padding-inline: 0;
   }
@@ -1978,7 +2018,7 @@ header .jar-caption strong {
 
 /* A distinct receipt and an explicit next goal keep the medal readable. */
 .trophy-display.has-next {
-  grid-template-columns: minmax(0, 1fr) 100px;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, max-content);
   gap: 12px;
   align-items: center;
 }
@@ -1995,11 +2035,11 @@ header .jar-caption strong {
   height: 32px;
   display: grid;
   place-items: center;
-  border: 3px solid #f6f8fc;
+  border: 3px solid var(--paper);
   border-radius: 9px;
-  color: #fff;
-  background: #29465f;
-  box-shadow: 0 3px 8px #152c4530;
+  color: var(--paper);
+  background: var(--accent);
+  box-shadow: 0 3px 8px var(--shadow);
   transform: rotate(-8deg);
   pointer-events: none;
 }
@@ -2020,9 +2060,9 @@ header .jar-caption strong {
   gap: 6px;
   min-width: 0;
   padding: 10px 7px;
-  border: 1px solid #d0dbe7;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #f3f6fb;
+  background: var(--button);
   text-align: center;
 }
 .next-eyebrow {
@@ -2046,19 +2086,29 @@ header .jar-caption strong {
   height: 38px;
   flex-shrink: 0;
   fill: none;
-  stroke: var(--preview-metal);
+  color: color-mix(in srgb, var(--preview-metal) 70%, var(--ink));
+  stroke: currentColor;
   stroke-width: 1.8;
 }
-:root[data-theme="dark"] .next-medal {
-  background: #273442;
-  border-color: #4b6074;
+.next-medal-art .medal-ribbon {
+  fill: color-mix(in srgb, var(--preview-metal) 9%, transparent);
+  stroke: currentColor;
+}
+.next-medal-art .medal-fold {
+  stroke: currentColor;
+  opacity: 0.25;
+}
+.next-medal-art .medal-ring,
+.next-medal-art .medal-inner,
+.next-medal-art .medal-emblem {
+  stroke: currentColor;
 }
 .trophy-confetti {
   overflow: clip;
 }
 .trophy-confetti i {
   border-radius: 1px;
-  box-shadow: 0 1px 2px #233d5b30;
+  box-shadow: 0 1px 2px var(--shadow);
 }
 .trophy-confetti [data-shape="rect"] {
   width: 9px;
@@ -2103,6 +2153,8 @@ header .jar-caption strong {
   flex: 1;
   min-width: 0;
   margin: 0;
+  padding-right: 0;
+  gap: 4px;
   align-items: center;
 }
 .dialog-head .screen-heading h2 {
@@ -2113,17 +2165,75 @@ header .jar-caption strong {
   line-height: 1.3;
   letter-spacing: -0.5px;
   font-weight: 600;
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
 }
 #confirm-content {
   padding-top: 0;
 }
-.home-current .restart-action {
-  width: 100%;
+.classic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.home-current .classic-actions > button {
+  flex: 1 1 110px;
   min-height: 44px;
   margin: 4px 0 -8px;
   padding: 8px 0;
   font-size: 13px;
+}
+.result-next.is-classic {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.result-next.is-classic > button {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 10px 5px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: clamp(12px, 0.85em, 15px);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: normal;
+}
+.result-next.is-classic .choice-label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 350px) {
+  .result-next.is-classic {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  }
+}
+.result-next.is-classic .difficulty-easier {
+  color: var(--easier-ink);
+  background: var(--easier-bg);
+}
+.result-next.is-classic #play-again {
+  color: var(--same-ink);
+  background: var(--same-bg);
+}
+.result-next.is-classic .difficulty-harder {
+  color: var(--harder-ink);
+  background: var(--harder-bg);
+}
+.result-next.is-classic > button:disabled {
+  color: var(--muted);
+  background: var(--button);
+  border-color: var(--line);
+  opacity: 1;
+  box-shadow: none;
+  transform: none;
+}
+#classic-difficulty {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 0 10px;
 }
 @media (orientation: portrait) and (min-width: 760px) {
   #dialog[data-screen="home"] #menu-content {
@@ -2163,30 +2273,155 @@ header .jar-caption strong {
     max-height: none;
     overflow: visible;
   }
-  .game.stacked-actions .game-actions footer {
-    grid-template-columns: minmax(0, 1fr);
-    flex-shrink: 0;
-    gap: 2px;
-  }
-  .game.stacked-actions .game-actions footer .action {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-    padding: 5px 8px;
-    min-height: 44px;
-    text-align: left;
-  }
-  .stacked-actions .action-count {
-    position: static;
-    margin-left: auto;
-  }
+}
+/* The same measured-label fallback applies to narrow portrait and text zoom. */
+.game.stacked-actions .game-actions footer {
+  grid-template-columns: minmax(0, 1fr);
+  flex-shrink: 0;
+  gap: 2px;
+}
+.game.stacked-actions .game-actions footer .action {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 5px 8px;
+  min-height: 44px;
+  text-align: left;
+}
+.stacked-actions .action-count {
+  position: static;
+  margin-left: auto;
 }
 
 @media (min-width: 760px) {
   #dialog[data-screen="book"] .dialog-head,
   #dialog[data-screen="progress"] .dialog-head {
     max-width: none;
+  }
+}
+
+/* Text may grow without squeezing control labels or crossing the board rows. */
+#board {
+  font-size: 22px;
+  font-size: clamp(22px, 5.8vw, 30px);
+  --board-row: max(calc(100cqw / 9), 1.25em, var(--board-digit-row, 0px));
+  grid-auto-rows: var(--board-row);
+  background-size: calc(100% / 9) var(--board-row);
+}
+.cell {
+  font-size: inherit;
+}
+#hint-offer > * {
+  flex-shrink: 0;
+}
+#hint-offer button {
+  height: auto;
+  line-height: 1.4;
+  white-space: normal;
+}
+.mode-nav .mode-link {
+  flex-basis: auto;
+  flex-shrink: 0;
+}
+#jar-spill {
+  position: fixed;
+  inset: 0;
+  z-index: 21;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.jar-spill-grain {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--grain-size);
+  height: calc(var(--grain-size) * 1.65);
+  border-radius: 2px 60% 2px 60%;
+  background: linear-gradient(
+    130deg,
+    color-mix(in srgb, var(--spill-color) 65%, #fff3cf),
+    var(--spill-color)
+  );
+  box-shadow: 0 1px 1px #1c292825;
+}
+.jar-spill-grain[data-shape="glint"] {
+  height: var(--grain-size);
+  border-radius: 1px;
+  background: #fff2d4;
+  box-shadow:
+    0 0 0 1px #a8906420,
+    0 1px 2px #1c292820;
+}
+#jar-collected svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  .has-mobile-ads #jar-collected {
+    display: none;
+  }
+}
+
+@media (orientation: portrait) {
+  .game-actions #status {
+    flex-shrink: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin-block: 0;
+  }
+  /* Enlarged labels already select this measured fallback. Let its complete
+     status and controls scroll together, as in the landscape sidebar. */
+  .game.stacked-actions .game-actions {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 50%;
+    overflow-y: auto;
+  }
+  .game.stacked-actions .status-wrap {
+    flex: 0 0 auto;
+  }
+  .game.stacked-actions .game-actions #status {
+    flex-shrink: 0;
+    overflow: visible;
+  }
+  .game.stacked-actions #hint-jump {
+    position: static;
+    transform: none;
+    white-space: normal;
+    width: 100%;
+    flex-shrink: 0;
+  }
+}
+
+/* Short landscape keeps the two notebook controls together at large text sizes.
+   The page and task are already named above; dots and their aria-label remain. */
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 340px) {
+  .has-mobile-ads .game:is(#app .game) .game-top .game-meta {
+    gap: 2px 4px;
+    padding-block: 0;
+  }
+  .has-mobile-ads
+    .game:is(#app .game)
+    .game-top
+    #page-progress {
+    padding-bottom: 2px;
+  }
+  .has-mobile-ads .game:is(#app .game) #page-progress:not(.opening-guide) > span {
+    display: none;
+  }
+  .has-mobile-ads
+    .game:is(#app .game)
+    .game-actions
+    .status-wrap {
+    padding-block: 1px;
+  }
+  .has-mobile-ads .game:is(#app .game) .game-actions footer {
+    padding-block: 2px;
   }
 }

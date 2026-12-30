@@ -1,0 +1,27 @@
+{
+  "coordinate": "ru.rustore.sdk:review:10.5.2",
+  "url": "https://nexus-external.rustore.ru/repository/maven-rustore-exposed/ru/rustore/sdk/review/10.5.2/review-10.5.2.aar",
+  "sha256": "315c833bc27c35e69b83549eea0a43da8093a91cc90221c91cac8c72f0462c6c",
+  "method": "direct inspection of downloaded pinned SDK AAR, not live store observation",
+  "manifestPackage": "ru.rustore.sdk.review",
+  "minSdk": 23,
+  "queryAction": "ru.vk.store.provider.review.RemoteReviewFlowProvider",
+  "sdkUpgraded": false,
+  "realForm": "UNKNOWN",
+  "reviewConsumerProguard": "-keep class ru.rustore.sdk.review.errors.** { *; }; -keep class ru.rustore.sdk.review.model.** { *; }",
+  "preFixOptimizedApkExceptionDescriptors": [
+    "Lru/rustore/sdk/review/errors/RuStoreInvalidReviewInfo;",
+    "Lru/rustore/sdk/review/errors/RuStoreRequestLimitReached;",
+    "Lru/rustore/sdk/review/errors/RuStoreReviewExists;"
+  ],
+  "preFixOptimizedApkSha256": "c7d71b1870e28212a17dfa01a992d6d3305728361b3c2f5d798a2f63a6faa430",
+  "preFixOptimizedSource": "d6ed6103e010170417bf988a6dcf6070ae7cb32b",
+  "originalCoreDescriptorsAbsentAfterR8": [
+    "RuStoreNotInstalledException",
+    "RuStoreUserUnauthorizedException",
+    "RuStoreOutdatedException",
+    "RuStoreUserBannedException",
+    "RuStoreApplicationBannedException"
+  ],
+  "fix": "204145f4956d9f56b508eec05dae75db1cec103e: use instanceof SDK exception identities, not getSimpleName for classification. Class name remains only in local diagnostic log. Actual optimized SDK form is still UNKNOWN."
+}

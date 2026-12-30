@@ -1,10 +1,10 @@
-"""Upgrade the a known published payload to the current release with one CI-only certificate.
+"""Upgrade a previously built pre-release payload to the current release with one CI-only certificate.
 Both APKs are release/non-debuggable. Persistence is exercised through the UI.
 Production APK certificate identity is verified separately on the delivered bytes.
 """
 import json,os,pathlib,re,subprocess,sys,time,xml.etree.ElementTree as ET
 out=pathlib.Path('test-results/emulator-upgrade');out.mkdir(parents=True,exist_ok=True)
-pkg='com.seedsbits.game';phase=sys.argv[1]
+pkg=os.environ.get('SEEDS_ANDROID_PACKAGE','com.seedsbits.game');phase=sys.argv[1]
 def adb(*args):return subprocess.run(['adb',*args],check=True,capture_output=True,text=True).stdout
 def ui():
  for attempt in range(5):
@@ -33,6 +33,21 @@ def hint_count(expected):
 def tap(n):
  b=list(map(int,re.findall(r'\d+',n.get('bounds',''))));assert len(b)==4
  adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2));time.sleep(.3)
+def reveal_secondary(part):
+ # Settings is secondary, inside the scrollable home sheet. Virtual WebView
+ # nodes may expose inverted bounds for offscreen rows; never tap those bounds.
+ # Keyboard focus reveals the real control, then a fresh snapshot supplies a
+ # touch target. Critical gameplay/continue actions do not use this helper.
+ for _ in range(32):
+  root=ui();web=next(n for n in root.iter('node') if n.get('class')=='android.webkit.WebView')
+  left,top,right,bottom=map(int,re.findall(r'\d+',web.get('bounds','')))
+  for n in root.iter('node'):
+   if label(n)!=part or n.get('focused')!='true':continue
+   l,t,r,b=map(int,re.findall(r'\d+',n.get('bounds','')))
+   if l>=left and t>=top and r<=right and b<=bottom and r>l and b>t:
+    time.sleep(.3);return button(part,True)
+  adb('shell','input','keyevent','61');time.sleep(.1)
+ raise AssertionError('Secondary control not revealed: '+part)
 def cells():
  found={}
  for n in ui().iter('node'):
@@ -72,7 +87,7 @@ try:
   tap(hint_count(3));hint_count(2)
   book();initial=len(cells());pair(cells());count(initial-2)
   classic();count(26)
-  tap(button('Открыть меню',True));tap(button('Настройки',True));tap(button('Тёмная тема',True));tap(button('Закрыть меню',True));count(26)
+  tap(button('Открыть меню',True));tap(reveal_secondary('Настройки'));tap(button('Тёмная тема',True));tap(button('Закрыть меню',True));count(26)
   screenshot('before.png')
   (out/'baseline.json').write_text(json.dumps({'classicDigits':26,'classicHintBudget':2,'bookDigits':initial-2,'baselineSource':os.environ.get('SEEDS_UPGRADE_BASELINE_SOURCE','86d950b970a69e5dec3ebc269075143a1c28f94a'),'baselineVersion':os.environ.get('SEEDS_UPGRADE_BASELINE_VERSION','1.0.0 (1000010)'),'signature':'same temporary CI-only key for both APKs'}))
   adb('shell','am','force-stop',pkg)
@@ -85,6 +100,6 @@ try:
   assert sum(new.getpixel((new.width//2,new.height//2)))<420,'Dark theme not retained'
   tap(button('Отмена',True));count(28)
   book();count(before['bookDigits']);classic();count(28)
-  (out/'acceptance.json').write_text(json.dumps({'passed':True,'classicBoard':True,'classicUndoHistory':True,'hintBudget':True,'notebookBoard':True,'darkTheme':True,'scope':os.environ.get('SEEDS_UPGRADE_BASELINE_KIND','rebuilt published source')+' → new release payload, offline Android 35, same temporary CI certificate; not a physical-device production-certificate install'},indent=2))
+  (out/'acceptance.json').write_text(json.dumps({'passed':True,'classicBoard':True,'classicUndoHistory':True,'hintBudget':True,'notebookBoard':True,'darkTheme':True,'scope':os.environ.get('SEEDS_UPGRADE_BASELINE_KIND','rebuilt pre-release source')+' → new release payload, offline Android 35, same temporary CI certificate; not a physical-device production-certificate install'},indent=2))
 finally:
  (out/f'{phase}-logcat.txt').write_text(adb('logcat','-d','-t','300'))

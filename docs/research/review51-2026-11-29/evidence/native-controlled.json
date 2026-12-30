@@ -1,0 +1,122 @@
+{
+  "source": "e63c00fb2d456a99fa4e1da533c02b4d72477e34",
+  "runtimeSource": "204145f4956d9f56b508eec05dae75db1cec103e",
+  "run": 46297864238,
+  "job": 141455919908,
+  "artifact": 15324985312,
+  "method": "actual SeedsEngagementPlugin.java, controlled Android/RuStore doubles; no real form inference",
+  "cases": [
+    {
+      "case": "prepare_lost_callback_deadline",
+      "passed": true
+    },
+    {
+      "case": "prepare_late_reply_ignored",
+      "passed": true
+    },
+    {
+      "case": "background_cancels_preparation",
+      "passed": true
+    },
+    {
+      "case": "missing_store_classified",
+      "passed": true
+    },
+    {
+      "case": "exists_classified",
+      "passed": true
+    },
+    {
+      "case": "typed_sdk_error_unauthorized",
+      "passed": true
+    },
+    {
+      "case": "typed_sdk_error_outdated",
+      "passed": true
+    },
+    {
+      "case": "typed_sdk_error_user_banned",
+      "passed": true
+    },
+    {
+      "case": "typed_sdk_error_app_banned",
+      "passed": true
+    },
+    {
+      "case": "typed_sdk_error_limited",
+      "passed": true
+    },
+    {
+      "case": "typed_sdk_error_invalid_info",
+      "passed": true
+    },
+    {
+      "case": "typed_sdk_error_sdk_error",
+      "passed": true
+    },
+    {
+      "case": "configuration_follows_queued_launch_on_ui",
+      "passed": true
+    },
+    {
+      "case": "WebView_configuration_restores_active_token",
+      "passed": true
+    },
+    {
+      "case": "terminal_callback_exactly_once",
+      "passed": true
+    },
+    {
+      "case": "deadline_does_not_close_external_window",
+      "passed": true
+    },
+    {
+      "case": "foreground_focus_recovers_lost_callback",
+      "passed": true
+    },
+    {
+      "case": "old_launch_callback_cannot_finish_new_prepare",
+      "passed": true
+    },
+    {
+      "case": "never_opened_launch_recovers_focused_game",
+      "passed": true
+    },
+    {
+      "case": "prelaunch_background_proves_not_launched",
+      "passed": true
+    },
+    {
+      "case": "expired_info_not_launched",
+      "passed": true
+    },
+    {
+      "case": "lost_dispatch_invalidates_prepared_info",
+      "passed": true
+    },
+    {
+      "case": "late_dispatch_cannot_open_after_recovery",
+      "passed": true
+    },
+    {
+      "case": "destroy_resolves_call_once",
+      "passed": true
+    },
+    {
+      "case": "destroy_ignores_callback",
+      "passed": true
+    },
+    {
+      "case": "other_channel_no_review",
+      "passed": true
+    },
+    {
+      "case": "ad_and_review_are_mutually_exclusive",
+      "passed": true
+    },
+    {
+      "case": "verification_error_sanitized",
+      "passed": true
+    }
+  ]
+}

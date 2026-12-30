@@ -105,12 +105,6 @@ header {
 .plain:hover {
   background: var(--button);
 }
-.menu-lines {
-  width: 20px;
-  height: 12px;
-  border-top: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-}
 .game-meta {
   display: flex;
   justify-content: space-between;
@@ -129,9 +123,25 @@ header {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  overflow-anchor: none;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
+}
+.game:not(.is-result) > #viewport:is([data-scroll-above], [data-scroll-below]) {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black var(--scroll-fade-top, 0px),
+    black calc(100% - var(--scroll-fade-bottom, 0px)),
+    transparent
+  );
+}
+#viewport[data-scroll-above] {
+  --scroll-fade-top: min(16px, 18%);
+}
+#viewport[data-scroll-below] {
+  --scroll-fade-bottom: min(16px, 18%);
 }
 #board-wrap {
   position: relative;
@@ -164,6 +174,21 @@ header {
 .cell.hinted {
   background: var(--highlight);
 }
+.cell.pair-blocker {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--reject) 60%, var(--ink));
+}
+.collapsed-row {
+  position: fixed;
+  z-index: 1;
+  pointer-events: none;
+  transform-origin: center top;
+  border-block: 1px solid var(--line);
+  background: linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / calc(100% / 9) 100%,
+    color-mix(in srgb, var(--accent) 12%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .digit.add-pending { opacity: 0; }
+}
 .cell:focus-visible {
   outline-offset: -3px;
   z-index: 1;
@@ -180,10 +205,97 @@ header {
   overflow: visible;
   color: var(--accent);
 }
-#paths path {
+#paths path,
+#pair-trace path {
   stroke: currentColor;
   stroke-width: 2;
   fill: none;
+}
+#pair-trace {
+  position: fixed;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--accent);
+}
+#pair-trace .gap-trail {
+  stroke-linecap: round;
+  opacity: .68;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #paths .edge-entry,
+  #pair-trace .edge-entry {
+    animation: edge-entry 65ms ease-out 85ms backwards;
+  }
+  #pair-trace {
+    animation: pair-trace-fade 145ms ease-out 210ms forwards;
+  }
+}
+@keyframes edge-entry {
+  from { opacity: 0; }
+}
+@keyframes pair-trace-fade {
+  to { opacity: 0; }
+}
+.pair-wave {
+  position: fixed;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--accent);
+}
+.pair-wave[data-kind="blocked"] {
+  color: #bb483e;
+}
+:root[data-theme="dark"] .pair-wave[data-kind="blocked"] {
+  color: #f18070;
+}
+.pair-wave-cell {
+  position: absolute;
+  opacity: 0;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, currentColor 76%, transparent);
+  background: color-mix(in srgb, currentColor 44%, transparent);
+  animation: pair-wave-step 142ms ease-out;
+}
+.pair-wave-impact {
+  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 60%, transparent);
+  animation: pair-wave-hit 186ms ease-out;
+}
+@keyframes pair-wave-step {
+  0% { opacity: .28; transform: scale(.96); }
+  30% { opacity: .98; transform: translateY(-3px) scale(1.02); }
+  100% { opacity: 0; transform: none; }
+}
+@keyframes pair-wave-hit {
+  0% { opacity: 1; transform: scale(.88); }
+  28% { opacity: .95; transform: scale(1.12); }
+  100% { opacity: 0; transform: scale(1.2); }
+}
+.feel-erase-layer {
+  position: fixed;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+}
+.feel-erase-layer > span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #board .cell.erasing .digit { opacity: 0; }
+}
+.pair-wave[data-kind="match"] .pair-wave-cell {
+  background: color-mix(in srgb, currentColor 55%, transparent);
+  animation-name: feel-wave-step;
+}
+@keyframes feel-wave-step {
+  0% { opacity: .50; transform: scale(.91); }
+  28% { opacity: 1; transform: scale(1.045); }
+  52% { opacity: .68; transform: scale(.985); }
+  100% { opacity: 0; transform: scale(.94); }
 }
 #paths circle {
   fill: currentColor;
@@ -1027,10 +1139,8 @@ h1 {
   color: var(--accent);
 }
 footer {
-  padding-bottom: max(
-    18px,
-    var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
-  );
+  /* The game edge (or ad shelf) already owns the system navigation inset. */
+  padding-bottom: 8px;
 }
 .primary {
   border-radius: 12px;
@@ -1369,19 +1479,6 @@ dialog[data-screen="home"] .dialog-head h2 {
     border-radius: 0;
     overflow-y: auto;
   }
-  .game:has(#lesson:not([hidden])) {
-    display: block;
-  }
-  .game:has(#lesson:not([hidden])) #viewport {
-    min-height: 140px;
-    overflow: visible;
-  }
-  .game:has(#lesson:not([hidden])) #lesson {
-    margin-bottom: 8px;
-  }
-  .game:has(#lesson:not([hidden])) .status-wrap {
-    min-height: 40px;
-  }
   dialog {
     height: 100dvh;
     margin: 0 auto;
@@ -1682,7 +1779,7 @@ header .jar-glass {
 
 /* Short landscape screens put controls beside the board, preserving row space. */
 @media (orientation: landscape) and (min-width: 540px) and (max-height: 600px) {
-  .game:not(:has(#lesson:not([hidden]))) {
+  .game:is(#app .game) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 200px;
     grid-template-rows: auto auto auto minmax(0, 1fr) auto;
@@ -1697,52 +1794,52 @@ header .jar-glass {
     overflow: hidden;
     border-radius: 0;
   }
-  .game:not(:has(#lesson:not([hidden]))) > header {
+  .game:is(#app .game) > header {
     grid-column: 2;
     grid-row: 1;
   }
-  .game:not(:has(#lesson:not([hidden]))) > .game-meta {
+  .game:is(#app .game) > .game-meta {
     grid-column: 2;
     grid-row: 2;
     flex-wrap: wrap;
     gap: 6px;
   }
-  .game:not(:has(#lesson:not([hidden]))) > #page-progress {
+  .game:is(#app .game) > #page-progress {
     grid-column: 2;
     grid-row: 3;
     flex-wrap: wrap;
     gap: 8px;
   }
-  .game:not(:has(#lesson:not([hidden]))) > #viewport {
+  .game:is(#app .game) > #viewport {
     grid-column: 1;
     grid-row: 1 / 6;
     min-width: 0;
   }
-  .game:not(:has(#lesson:not([hidden]))) > .status-wrap {
+  .game:is(#app .game) > .status-wrap {
     grid-column: 2;
     grid-row: 4;
     min-height: 0;
     overflow: auto;
     align-self: end;
   }
-  .game:not(:has(#lesson:not([hidden]))) > footer {
+  .game:is(#app .game) > footer {
     grid-column: 2;
     grid-row: 5;
     padding: 8px 0 0;
   }
-  .game:not(:has(#lesson:not([hidden]))) #board-wrap {
+  .game:is(#app .game) #board-wrap {
     margin-top: 0;
     max-width: 540px;
     margin-inline: auto;
   }
-  .game:not(:has(#lesson:not([hidden]))) .brand {
+  .game:is(#app .game) .brand {
     font-size: 21px;
   }
-  .game:not(:has(#lesson:not([hidden]))) .action {
+  .game:is(#app .game) .action {
     font-size: 12px;
     min-height: 52px;
   }
-  .game:not(:has(#lesson:not([hidden]))) #save-notice {
+  .game:is(#app .game) #save-notice {
     grid-column: 1 / -1;
   }
   #win {
@@ -1761,24 +1858,24 @@ header .jar-glass {
 }
 
 @media (orientation: landscape) and (min-width: 540px) and (max-height: 600px) {
-  .game:not(:has(#lesson:not([hidden]))) > header {
+  .game:is(#app .game) > header {
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr) 44px;
   }
-  .game:not(:has(#lesson:not([hidden]))) header #menu {
+  .game:is(#app .game) header #menu {
     grid-column: 1;
     grid-row: 1;
   }
-  .game:not(:has(#lesson:not([hidden]))) header #book-top {
+  .game:is(#app .game) header #book-top {
     grid-column: 3;
     grid-row: 1;
   }
-  .game:not(:has(#lesson:not([hidden]))) header .brand {
+  .game:is(#app .game) header .brand {
     grid-column: 2;
     grid-row: 1;
     font-size: 18px;
   }
-  .game:not(:has(#lesson:not([hidden]))) header .jar-meter {
+  .game:is(#app .game) header .jar-meter {
     grid-column: 1 / -1;
     grid-row: 2;
     width: 100%;
@@ -1787,27 +1884,27 @@ header .jar-glass {
 
 /* Keep variable-height status content inside its own landscape grid row. */
 @media (orientation: landscape) and (min-width: 540px) and (max-height: 600px) {
-  .game:not(:has(#lesson:not([hidden]))) > .status-wrap {
+  .game:is(#app .game) > .status-wrap {
     align-self: stretch;
     max-height: 100%;
     justify-content: flex-start;
     padding: 0;
     min-width: 0;
   }
-  .game:not(:has(#lesson:not([hidden]))) .status-wrap > * {
+  .game:is(#app .game) .status-wrap > * {
     flex-shrink: 0;
   }
-  .game:not(:has(#lesson:not([hidden]))) #status {
+  .game:is(#app .game) #status {
     margin: 8px 0;
   }
-  .game:not(:has(#lesson:not([hidden]))) #hint-jump {
+  .game:is(#app .game) #hint-jump {
     position: static;
     transform: none;
     white-space: normal;
     width: 100%;
     min-height: 44px;
   }
-  .game:not(:has(#lesson:not([hidden]))) #read-notice {
+  .game:is(#app .game) #read-notice {
     grid-column: 1 / -1;
   }
   .game:has(#save-notice:not([hidden])) #status {
@@ -1820,7 +1917,7 @@ header .jar-glass {
   margin-bottom: 12px;
 }
 
-/* Native ads occupy a fixed slot; network callbacks never resize the board. */
+/* Compact native ads occupy a stable slot; loading never moves the controls. */
 :root {
   --ad-reserve: 0px;
 }
@@ -1846,7 +1943,7 @@ header .jar-glass {
 @media (min-width: 280px) {
   :root.has-mobile-ads:not(:has(#lesson:not([hidden]))) {
     --ad-reserve: calc(
-      var(--banner-height, 72px) + 16px +
+      var(--banner-height, 50px) + 12px +
         var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
     );
   }
@@ -1867,7 +1964,7 @@ header .jar-glass {
     bottom: calc(
       4px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
     );
-    height: var(--banner-height, 72px);
+    height: var(--banner-height, 50px);
     max-width: 400px;
     margin: auto;
     pointer-events: none;
@@ -1883,3 +1980,5 @@ header .jar-glass {
     var(--safe-area-inset-right, env(safe-area-inset-right, 0px))
   );
 }
+
+#qa-profile {display:block;margin-top:12px;padding:4px 6px;text-align:center;background:#633e15;color:#fff7e3;font:11px/1.4 sans-serif;border-radius:6px}

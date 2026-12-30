@@ -1,0 +1,294 @@
+:root { --shell-height: calc(100dvh - var(--ad-reserve)); }
+
+#banner-viewport {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#ad-space { background: var(--paper); }
+:root.has-mobile-ads #dialog[open] {
+  inset: 0 0 auto;
+  margin: 0 auto;
+  box-sizing: border-box;
+  animation-name: shell-fade-in;
+  height: var(--shell-height);
+  max-height: var(--shell-height);
+  padding-bottom: 8px;
+}
+@keyframes shell-fade-in { from { opacity: 0; } to { opacity: 1; } }
+:root.has-mobile-ads #dialog::backdrop { background: transparent; }
+
+.game .game-top header > :is(#menu,#book-top) {
+  padding: 0;
+  place-items: center;
+}
+
+#dialog[data-screen="home"] {
+  padding-inline: max(14px, var(--safe-area-inset-left, 0px), var(--safe-area-inset-right, 0px));
+  padding-top: max(8px, var(--safe-area-inset-top, 0px));
+}
+#dialog[data-screen="home"] #menu-content {
+  min-height: 100%;
+  justify-content: flex-start;
+}
+#dialog[data-screen="home"] .home-title {
+  min-height: 45px;
+  justify-content: center;
+}
+#dialog[data-screen="home"] .home-title h1 {
+  flex: 0 auto;
+  font-size: clamp(22px, 6vw, 30px);
+  letter-spacing: -.03em;
+}
+#dialog[data-screen="home"] .home-layout {
+  --home-gap: 8px;
+  --mode-art-width: 58px;
+  --mode-height: 60px;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  align-content: start;
+  gap: var(--home-gap);
+  max-width: 628px;
+  padding-block: 6px 8px;
+  width: 100%;
+  margin-inline: auto;
+}
+#dialog[data-screen="home"] .home-current {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(58px, 23%, 80px);
+  align-items: center;
+  min-height: 0;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 100% 0%, #b5c7a65c, transparent 56%),
+    var(--calm-card);
+}
+#dialog[data-screen="home"] .home-current[hidden] { display: none; }
+.home-current-copy { display: grid; align-content: center; gap: 3px; min-width: 0; }
+#dialog[data-screen="home"] #home-game-title { font-size: 18px; min-height: auto; line-height: 1.2; }
+#dialog[data-screen="home"] #resume-context { min-height: auto; margin: 0; font-size: 13px; line-height: 1.2; }
+#dialog[data-screen="home"] #home-current-art {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  height: 52px;
+  font-size: 24px;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse 1px 1.6px at 3px 4px, #dce6ca44 90%, transparent) 0 0 / 10px 10px,
+    radial-gradient(ellipse 1px 1.6px at 8px 9px, #dce6ca28 90%, transparent) 0 0 / 10px 10px;
+}
+#home-current-art .tile-picture { justify-content: center; padding: 0; gap: 2px; }
+#home-current-art .tile-picture i {
+  flex: 0 0 25px;
+  width: 25px;
+  height: 31px;
+  color: #30473d;
+  background: var(--calm-illustration);
+}
+.home-lesson-art { display: grid; place-items: center; }
+.home-lesson-art svg { width: 32px; height: 32px; }
+#dialog[data-screen="home"] #home-goal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 1px 0 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--calm-card-muted);
+}
+#dialog[data-screen="home"] #home-goal[hidden] { display: none; }
+#dialog[data-screen="home"] #home-goal progress { flex: 0 1 55px; min-width: 18px; }
+#dialog[data-screen="home"] #resume { grid-column: 1 / -1; min-height: 48px; margin: 0; }
+#dialog[data-screen="home"] .home-modes { display: block; min-width: 0; }
+#dialog[data-screen="home"] .mode-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(var(--mode-height), 1fr);
+  gap: var(--home-gap);
+}
+#dialog[data-screen="home"] .mode-link {
+  display: grid;
+  grid-template-columns: var(--mode-art-width) minmax(0, 1fr);
+  align-items: center;
+  min-height: var(--mode-height);
+  padding: 5px 7px;
+  font-size: 15px;
+  line-height: 1.2;
+  gap: 8px;
+}
+#dialog[data-screen="home"] .mode-link small { font-size: 12px; }
+#dialog[data-screen="home"] #classic-mode small { display: none; }
+#dialog[data-screen="home"] :is(#book-mode,#daily-mode) {
+  border: 0;
+  background: transparent;
+  min-width: 0;
+  min-height: 0;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: inherit;
+}
+#dialog[data-screen="home"] .mode-link > .tile-picture {
+  width: var(--mode-art-width);
+  height: 40px;
+  margin: 0;
+  padding: 2px 3px;
+  gap: 2px;
+}
+#dialog[data-screen="home"] .mode-link > .tile-picture i {
+  flex: 0 0 25px;
+  width: 25px;
+  height: 31px;
+}
+#dialog[data-screen="home"] :is(#book-mode > .book-picture,#home-today-art) {
+  width: 46px;
+  justify-self: center;
+  margin: 0;
+  font-size: 21px;
+}
+#dialog[data-screen="home"] :is(.home-book-card,.home-calendar) {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  background: var(--calm-surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-top: 0;
+}
+#dialog[data-screen="home"] .home-book-card { padding-inline-end: 4px; }
+#dialog[data-screen="home"] .home-book-card #book-mode { flex: 1; }
+#dialog[data-screen="home"] .home-calendar #daily-mode { flex: 1; }
+#dialog[data-screen="home"] :is(#book-quick,#calendar-open) {
+  min-height: 48px;
+  min-width: 48px;
+  max-width: 42%;
+  font-size: 12px;
+  padding: 4px 7px;
+  border-radius: 9px;
+  font-weight: 640;
+  background: var(--calm-soft);
+  text-align: center;
+}
+#dialog[data-screen="home"] .home-calendar #calendar-open {
+  align-self: stretch;
+  margin: 0;
+  border-radius: 0 13px 13px 0;
+}
+#dialog[data-screen="home"] #book-quick { align-self: center; }
+#dialog[data-screen="home"] .home-links {
+  max-width: 628px;
+  margin: auto auto 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 2px;
+}
+#dialog[data-screen="home"] .home-links > button {
+  display: grid;
+  grid-template-rows: 18px auto;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  min-height: 48px;
+  font-size: 11px;
+  padding: 6px 0 4px;
+}
+#dialog[data-screen="home"] #progress-open svg { display: block; }
+#classic-entry:not([hidden]) { display: grid; gap: 8px; }
+#classic-entry button { min-height: 48px; }
+
+#dialog:is([data-screen="book"],[data-screen="book-picker"]) {
+  --notebook-width: 550px;
+}
+#dialog :is(.notebook-toolbar,.book-sections,.book-ranges) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-block-end: 5px;
+  color: var(--muted);
+}
+#dialog :is(.notebook-toolbar,.book-sections,.book-ranges) button { min-height: 48px; }
+#dialog .book-sections { padding: 2px; }
+#dialog :is(.book-sections,.book-ranges) button { flex: 1; min-width: 0; padding-inline: 2px; }
+#dialog :is(.book-sections,.book-ranges) [aria-pressed="true"] { background: var(--calm-surface); font-weight: 650; }
+#dialog .book-ranges button { font-size: 12px; }
+#dialog [data-book-range]:disabled { opacity: .45; }
+#dialog #collection :is(.compact-task-grid,.compact-volume-shelf) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 6px;
+  margin: 1px 0 6px;
+}
+#dialog #collection .theme-shelf { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#dialog #collection .compact-task-grid .task,
+#dialog #collection .compact-volume-shelf .volume-cover {
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--calm-surface);
+  padding: 4px;
+  box-shadow: none;
+}
+#dialog #collection .compact-task-grid .task { font-size: 19px; position: relative; }
+#dialog #collection .compact-task-grid .task small { position: absolute; right: 5px; top: 3px; }
+#dialog #collection :is(.task,.volume-cover).done { background: var(--calm-soft); }
+#dialog #collection :is(.task,.volume-cover).started { border-style: dashed; border-color: var(--accent); }
+#dialog #collection :is(.task.recommended,.volume-cover[aria-pressed="true"]) {
+  color: var(--calm-action-ink);
+  border: 1px solid var(--calm-book);
+  background: var(--calm-action);
+}
+#dialog .compact-volume-shelf .volume-cover strong { font-size: 17px; }
+#dialog .compact-volume-shelf .volume-cover small { font-size: 11px; }
+#dialog .theme-shelf .volume-cover strong { font-size: 15px; overflow-wrap: anywhere; }
+#notebook-dock { width: 100%; max-width: var(--notebook-width,550px); align-self: center; padding-block: 6px; }
+#notebook-dock button { min-height: 48px; width: 100%; }
+@media (min-width: 380px) {
+  #dialog #collection .compact-task-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  #dialog #collection .compact-volume-shelf:not(.theme-shelf) { grid-template-columns: repeat(5,minmax(0,1fr)); }
+}
+@media (max-width: 345px) {
+  #dialog[data-screen="home"] .mode-link small { overflow-wrap: normal; }
+}
+@media (orientation:landscape) and (max-height:420px) {
+  #dialog[data-screen="home"] #menu-content { min-height: auto; }
+  #dialog[data-screen="home"] .home-layout {
+    --home-gap: 6px;
+    --mode-art-width: 44px;
+    --mode-height: 52px;
+  }
+  #dialog[data-screen="home"] .home-layout:has(.home-current:not([hidden])) {
+    grid-template-columns: minmax(0,2fr) minmax(0,3fr);
+  }
+  #dialog[data-screen="home"] .mode-link > .tile-picture { padding-inline: 1px; }
+  #dialog[data-screen="home"] .mode-link > .tile-picture i {
+    flex-basis: 19px;
+    height: 25px;
+    font-size: 16px;
+  }
+  #dialog[data-screen="home"] :is(#book-mode > .book-picture,#home-today-art) {
+    width: 38px;
+    font-size: 18px;
+  }
+}
+
+/* Android 10's bundled WebView predates dynamic viewport units. Without an
+   explicit height a flex dialog can collapse to zero on the second launch. */
+@supports not (height: 100dvh) {
+  :root { --shell-height: calc(100vh - var(--ad-reserve)); }
+  #app .game, #dialog[open] {
+    height: var(--shell-height);
+    max-height: var(--shell-height);
+  }
+  #dialog[open] { top: 0; bottom: auto; overflow-y: auto; }
+  #banner-viewport { top: 0; right: 0; bottom: 0; left: 0; }
+}

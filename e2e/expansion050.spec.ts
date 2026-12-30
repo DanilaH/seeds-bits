@@ -1,8 +1,9 @@
+import { openBookPicker } from "./book-controls";
 import { test, expect } from "@playwright/test";
 const key = "seeds-bits.progress.v2";
-async function start(page: any, seeds = 0) {
+async function start(page: any, seeds = 0, oldLast = false) {
   await page.addInitScript(
-    ({ key, seeds }: any) => {
+    ({ key, seeds, oldLast }: any) => {
       if (sessionStorage.getItem("050")) return;
       sessionStorage.setItem("050", "1");
       localStorage.setItem(
@@ -26,7 +27,7 @@ async function start(page: any, seeds = 0) {
               history: [],
             },
           },
-          hints: {},
+          hints: oldLast ? {"book-v1-2400": 0} : {},
           done: ["book-v1-1"],
           seen: [],
           meta: {
@@ -40,7 +41,7 @@ async function start(page: any, seeds = 0) {
         }),
       );
     },
-    { key, seeds },
+    { key, seeds, oldLast },
   );
   await page.goto("/");
 }
@@ -67,20 +68,21 @@ test("jar fills with flights, never blocks next move, survives undo/reload and r
   );
   await expect(page.locator("footer")).toBeHidden();
   await page.reload();
-  await page.locator("#resume").click();
+  await expect(page.locator("#resume")).toHaveText("Начать");
   const p = await page.evaluate(
     (k) => JSON.parse(localStorage.getItem(k)!),
     key,
   );
   expect(p.jars.seeds).toBe(26);
   expect(p.jars.wins).toBe(1);
-  expect(p.version).toBe(5);
+  expect(p.version).toBe(8);
   await expect(page.locator("#jar-meter")).toHaveAttribute("data-filled", "2");
   await expect(page.locator("#jar-meter")).toHaveAttribute(
     "data-capacity",
     "60",
   );
-  await page.locator("#jar-meter").click();
+  await page.locator("#progress-open").click();
+  await page.locator("#progress-trophies").click();
   await expect(page.locator(".jar-keepsake")).toHaveCount(1);
 });
 test("archive exposes January 2025 and keeps future dates closed in 2028", async ({
@@ -109,7 +111,7 @@ test("archive exposes January 2025 and keeps future dates closed in 2028", async
   await page.locator("#menu").click();
   await page.locator("#calendar-open").click();
   await expect(
-    page.locator('[data-game="daily-v1-2028-06-21"]'),
+    page.locator('[data-game="daily-v5-2028-06-21"]'),
   ).toBeDisabled();
   await page.locator("#collection-back").click();
   await page.locator("#progress-open").click();
@@ -118,16 +120,18 @@ test("archive exposes January 2025 and keeps future dates closed in 2028", async
   await page.locator("#trophy-year").selectOption("2025");
   await expect(page.locator("[data-month]")).toHaveCount(12);
 });
-test("100 notebooks remain navigable and final huge board has legible digits, working hints and undo", async ({
+test("100 notebooks remain navigable and a previously assigned final huge board has legible digits, working hints and undo", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await start(page);
+  await start(page,0,true);
   await page.locator("#book-mode").click();
   await expect(page.locator('[data-game="book-v1-1"].task')).toHaveClass(
     /done/,
   );
-  await page.locator("#book-chapter").selectOption("9");
+  await openBookPicker(page);
+  await page.locator('[data-book-range="4"]').click();
+  await openBookPicker(page);
   await page.locator('[data-volume="99"]').click();
   await page.locator('[data-game="book-v1-2400"]').click();
   await expect(page.locator("#dialog")).toBeHidden();
@@ -200,6 +204,7 @@ test("decorative seed flights stay bounded and clear on background without losin
 }) => {
   await start(page);
   await page.locator("#resume").click();
+  await expect(page.locator("#dialog")).toBeHidden();
   await page.evaluate(() => {
     (document.querySelector('[data-index="0"]') as HTMLElement).click();
     (document.querySelector('[data-index="1"]') as HTMLElement).click();

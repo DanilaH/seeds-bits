@@ -1,0 +1,43 @@
+import { expect, test } from "@playwright/test";
+import { install, key } from "./help-test-utils";
+import fixture from "../docs/porting/2026-11-20/double-add.json" with { type: "json" };
+
+test("issue54 actual Classic controls, episode IDs and durable Add telemetry", async ({page}) => {
+  await install(page, "ready");
+  await page.evaluate(({key,board}) => {
+    const p = JSON.parse(localStorage.getItem(key)!);
+    p.version = 3;
+    p.sessions.classic = {rules:1,current:{board,scroll:0,moves:10,additions:0},history:[]};
+    p.meta.attempts.classic = {id:"issue54-test",completed:false};
+    p.meta.classicFirstAttempt = "issue54-test";
+    p.meta.analytics = [];
+    localStorage.setItem(key,JSON.stringify(p));
+  }, {key,board:fixture.stuck});
+  await page.reload();
+  await page.locator("#resume").click();
+  const events = () => page.evaluate(() => ((window as any).events ?? []).filter((e:any)=>e.name.startsWith("classic_add_")));
+  const episode = () => page.evaluate(k=>JSON.parse(localStorage.getItem(k)!).meta.attempts.classic.classicAdd, key);
+  await expect(page.locator("#no-moves-primary")).toBeVisible();
+  await expect.poll(async()=> (await events()).map((e:any)=>e.name)).toContain("classic_add_prompt_shown");
+  const first = await episode();
+  expect(first.shown).toBe(true);
+  const shown = (await events()).find((e:any)=>e.name==="classic_add_prompt_shown");
+  expect(shown.data).toMatchObject({attempt:"issue54-test",episode:first.id,classic_attempt_kind:"first",variant:"existing"});
+  await page.screenshot({path:"test-results/issue54/classic-before-add.png"});
+  await page.reload();
+  await page.locator("#resume").click();
+  await expect.poll(episode).toEqual(first);
+  await page.locator("#no-moves-primary").click();
+  await expect.poll(async()=> (await events()).filter((e:any)=>e.name==="classic_add_success").length).toBeGreaterThan(0);
+  const success = (await events()).find((e:any)=>e.name==="classic_add_success");
+  expect(success.data).toMatchObject({attempt:"issue54-test",episode:first.id,added:8,pairs_after:0,add_ordinal:1});
+  await expect.poll(async()=> (await episode())?.id).not.toBe(first.id);
+  const second = await episode();
+  await page.locator("#add").click();
+  await expect.poll(async()=> (await events()).filter((e:any)=>e.name==="classic_add_success").length).toBe(2);
+  const added = (await events()).filter((e:any)=>e.name==="classic_add_success")[1];
+  expect(added.data).toMatchObject({episode:second.id,added:16,pairs_after:fixture.pairsAfterSecondAdd,add_ordinal:2});
+  await page.locator("#undo").click();
+  await expect.poll(async()=> (await episode())?.id).not.toBe(second.id);
+  await page.screenshot({path:"test-results/issue54/classic-undo.png"});
+});

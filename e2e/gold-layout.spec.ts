@@ -1,3 +1,7 @@
+import { requestRestartFromSettings } from "./restore-game";
+import { installLegacyClassic } from "./restore-game";
+import { openClassicNew } from "./restore-game";
+import { openBookPicker } from "./book-controls";
 import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 const out = "test-results/gold-layout";
@@ -87,6 +91,7 @@ async function seed(
       addListener: async () => ({ remove: async () => {} }),
     };
   }, o);
+  await installLegacyClassic(page);
   await page.goto("/");
   await expect(page.locator("#resume")).toBeVisible();
 }
@@ -223,7 +228,7 @@ for (const [completed, tier] of [
       /earned/,
     );
     const burst = page.locator("#award .trophy-confetti");
-    await expect(burst.locator("i")).toHaveCount(32);
+    await expect(burst.locator("i")).toHaveCount(12);
     expect(await burst.locator('[data-white="true"]').count()).toBeGreaterThan(
       0,
     );
@@ -271,12 +276,12 @@ for (const [completed, tier] of [
       animations: "disabled",
     });
     await page.reload();
-    await page.locator("#resume").click();
-    await page.waitForTimeout(1000);
+    await expect(page.locator("#resume")).toHaveText("Начать");
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("seeds-bits.progress.v2")!).done)).toContain("daily-v1-2026-10-31");
+    await page.locator("#progress-open").click();
+    await page.locator("#progress-trophies").click();
+    await page.locator("#trophies-mode").click();
     await expect(page.locator(".trophy-confetti")).toHaveCount(0);
-    await expect(page.locator(`#award [data-tier="${tier}"]`)).toHaveClass(
-      /earned/,
-    );
   });
 
 test("reduced motion keeps medals, no burst; failed save celebrates only after retry and cancels on navigation", async ({
@@ -284,6 +289,7 @@ test("reduced motion keeps medals, no burst; failed save celebrates only after r
 }) => {
   await seed(page, { active: "daily-v1-2026-10-31", completed: 6 });
   await page.locator("#resume").click();
+  await expect(page.locator("#dialog")).toBeHidden();
   await page.evaluate(() => {
     const set = Storage.prototype.setItem;
     (window as any).failGold = true;
@@ -298,11 +304,13 @@ test("reduced motion keeps medals, no burst; failed save celebrates only after r
   await expect(page.locator("#save-notice")).toBeVisible();
   await expect(page.locator(".trophy-confetti")).toHaveCount(0);
   await expect(page.locator("#award .medal-receipt")).toBeHidden();
-  await expect(page.locator("#award .next-eyebrow")).toHaveText("Следом");
+  // No earned bronze yet: never advertise silver during a failed durable write.
+  await expect(page.locator("#award .next-medal")).toHaveCount(0);
   await page.evaluate(() => ((window as any).failGold = false));
   await page.locator("#retry-save").click();
   await expect(page.locator(".trophy-confetti")).toHaveCount(1);
   await expect(page.locator("#award .medal-receipt")).toBeVisible();
+  await expect(page.locator("#award .next-eyebrow")).toHaveText("Следующая");
   await page.locator("#menu").click();
   await expect(page.locator(".trophy-confetti")).toHaveCount(0);
 });
@@ -330,10 +338,10 @@ test("all screens contain their text with ads, themes, narrow landscape and tabl
       const check = async (name: string) => {
         await page.waitForTimeout(60);
         const failures = await textOverflow(page);
-        if (name === "trophies")
-          expect(await page.locator(".trophy .medal-art").count()).toBe(
-            await page.locator(".trophy").count(),
-          );
+        if (name === "trophies") {
+          await expect(page.locator(".month-hero .medal-art")).toHaveCount(1);
+          await expect(page.locator(".past-months .medal-art")).toHaveCount(0);
+        }
         if (name === "calendar")
           await expect(
             page.locator(".calendar-trophies .medal-art"),
@@ -366,16 +374,17 @@ test("all screens contain their text with ads, themes, narrow landscape and tabl
       await expect(page.locator("#menu-content")).toBeVisible();
       await page.locator("#book-mode").click();
       await check("books");
-      await page.locator("#book-filter").selectOption("done");
-      await check("book-empty");
-      await page.locator("#book-filter-reset").click();
+      await openBookPicker(page);
+      await page.locator("#book-section-themes").click();
+      await check("book-themes");
+      await page.locator("#collection-back").click();
       await page.locator("#continue-book").click();
       await check("game");
       await pair(page);
       await pair(page);
       await check("result");
       await page.locator("#menu").click();
-      await page.locator("#classic-mode").click();
+      await openClassicNew(page,1);
       await check("classic");
       await context.close();
     }
@@ -456,6 +465,7 @@ test("enlarged text remains contained in screens and game controls", async ({
     await check("calendar");
     for (let i = 0; i < 3; i++) await page.locator("#collection-back").click();
     await page.locator("#resume").click();
+    await expect(page.locator("#dialog")).toBeHidden();
     await check("game");
     await context.close();
   }
@@ -495,9 +505,10 @@ test("hint offer, restart confirmation and every lesson contain their text", asy
     await page.locator("#cancel-hints").click();
     await pair(page); // Restart confirmation belongs to a game with actual progress.
     await page.locator("#menu").click();
-    await page.locator("#new").click();
+    await requestRestartFromSettings(page);
     await check("restart-confirm");
     await page.locator("#cancel-new").click();
+    await page.locator("#settings-back").click();
     await page.locator("#learn").click();
     let n = 0;
     for (const [a, b] of [
@@ -543,6 +554,7 @@ test("two reward lines keep their space while a failed save is retried", async (
   });
   await page.reload();
   await page.locator("#resume").click();
+  await expect(page.locator("#dialog")).toBeHidden();
   await page.evaluate(() => {
     const set = Storage.prototype.setItem;
     (window as any).failGold = true;
@@ -558,9 +570,8 @@ test("two reward lines keep their space while a failed save is retried", async (
   await page.waitForTimeout(250);
   const position = () =>
     page.evaluate(() => {
-      const b = document.querySelector("#play-again")!.getBoundingClientRect(),
-        w = document.querySelector("#win")!.getBoundingClientRect();
-      return b.top - w.top;
+      // The action now has its own dock; the details above can reflow.
+      return document.querySelector("#play-again")!.getBoundingClientRect().top;
     });
   const before = await position();
   await page.evaluate(() => ((window as any).failGold = false));
@@ -598,98 +609,14 @@ test("one medal fills the next stage and keeps already earned stages in its capt
   }
 });
 
-test("native reminder hours, minutes and AM/PM remain visible after editing at narrow widths and large text", async ({
-  browser,
-}) => {
-  for (const locale of ["ru-RU", "en-US"])
-    for (const [width, height] of [
-      [320, 568],
-      [568, 320],
-    ])
-      for (const scale of [1, 1.5]) {
-        const context = await browser.newContext({
-          viewport: { width, height },
-          locale,
-          reducedMotion: "reduce",
-        });
-        const page = await context.newPage();
-        await seed(page);
-        await page.locator("#settings-open").click();
-        if (scale !== 1)
-          await page.evaluate((scale) => {
-            const sizes = [
-              ...document.querySelectorAll<HTMLElement>("body, body *"),
-            ].map(
-              (el) =>
-                [
-                  el,
-                  parseFloat(getComputedStyle(el).fontSize) * scale,
-                ] as const,
-            );
-            for (const [el, size] of sizes) el.style.fontSize = `${size}px`;
-          }, scale);
-        const input = page.locator("#reminder-time");
-        const client = await context.newCDPSession(page);
-        await client.send("DOM.enable");
-        const doc = await client.send("DOM.getDocument", {
-          depth: 0,
-          pierce: true,
-        });
-        const id = await client.send("DOM.querySelector", {
-          nodeId: doc.root.nodeId,
-          selector: "#reminder-time",
-        });
-        for (const value of ["00:00", "12:30", "13:00", "23:59"]) {
-          await input.fill(value);
-          await input.blur();
-          await input.scrollIntoViewIfNeeded();
-          await expect(input).toHaveValue(value);
-          const tree = await client.send("DOM.describeNode", {
-            nodeId: id.nodeId,
-            depth: -1,
-            pierce: true,
-          });
-          const nodes: any[] = [];
-          function walk(n: any) {
-            nodes.push(n);
-            for (const c of [...(n.children || []), ...(n.shadowRoots || [])])
-              walk(c);
-          }
-          walk(tree.node);
-          const nativeEdit = nodes.find((n) =>
-            (n.attributes || []).includes("-webkit-datetime-edit"),
-          );
-          const fields = nodes.filter((n) =>
-            (n.attributes || []).some((a: string) =>
-              /^-webkit-datetime-edit-(hour|minute|ampm)-field$/.test(a),
-            ),
-          );
-          expect(nativeEdit).toBeTruthy();
-          expect(fields.length).toBeGreaterThanOrEqual(2);
-          const bounds = async (n: any) => {
-            const { model } = await client.send("DOM.getBoxModel", {
-              backendNodeId: n.backendNodeId,
-            });
-            const b = model.border;
-            return {
-              left: Math.min(b[0], b[2], b[4], b[6]),
-              right: Math.max(b[0], b[2], b[4], b[6]),
-            };
-          };
-          const clip = await bounds(nativeEdit);
-          for (const field of fields) {
-            const b = await bounds(field);
-            expect(
-              b.left,
-              `${locale} ${width} ${scale} ${value}: clipped native time segment`,
-            ).toBeGreaterThanOrEqual(clip.left - 1);
-            expect(b.right).toBeLessThanOrEqual(clip.right + 1);
-          }
-          expect((await input.boundingBox())!.height).toBeGreaterThanOrEqual(
-            44,
-          );
-        }
-        expect(await textOverflow(page)).toEqual([]);
-        await context.close();
-      }
+test("notification controls stay absent at narrow widths and enlarged text",async({browser})=>{
+  for(const locale of ['ru-RU','en-US'])for(const [width,height] of [[320,568],[568,320]])for(const scale of [1,1.5]){
+    const context=await browser.newContext({viewport:{width,height},locale,reducedMotion:'reduce'});
+    const page=await context.newPage();await seed(page);await page.locator('#settings-open').click();
+    await page.evaluate(scale=>document.documentElement.style.fontSize=`${16*scale}px`,scale);
+    await expect(page.locator('#reminder-settings,#reminder-time,#reminders,#result-reminder')).toHaveCount(0);
+    await expect(page.locator('#dark')).toBeVisible();await expect(page.locator('#sound')).toBeVisible();
+    await page.locator('#settings-back').click();await expect(page.locator('#dialog')).toHaveAttribute('data-screen','home');
+    await context.close();
+  }
 });

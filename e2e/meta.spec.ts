@@ -1,3 +1,4 @@
+import { openClassicNew } from "./restore-game";
 import { test, expect } from "@playwright/test";
 const key = "seeds-bits.progress.v2";
 test.beforeEach(async ({ page }) => {
@@ -46,7 +47,7 @@ test("win and reload count one attempt and preserve migrated progress", async ({
   await page.reload();
   await page.locator("#progress-open").click();
   await expect(page.locator(".progress-stats dd")).toHaveText([
-    "1 из 2400",
+    "1 из 2496",
     "0",
     "1",
     "1",
@@ -81,7 +82,9 @@ test("small screens and enlarged text keep menu and progress reachable", async (
   await page.addStyleTag({ content: "html {font-size: 150% !important}" });
   await page.locator("#progress-open").click();
   await page.locator("#progress-trophies").click();
-  await expect(page.locator(".dialog-head .screen-heading h2")).toHaveText("Коллекция");
+  await expect(page.locator(".dialog-head .screen-heading h2")).toHaveText(
+    "Коллекция",
+  );
   await page.locator("#collection-back").click();
   await page.screenshot({
     animations: "disabled",
@@ -115,6 +118,7 @@ test("failed result save blocks next party; retry persists one result", async ({
 }) => {
   await page.goto("/");
   await page.locator("#resume").click();
+  await expect(page.locator("#dialog")).toBeHidden();
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
     (window as any).restoreWrites = () => {
@@ -129,8 +133,7 @@ test("failed result save blocks next party; retry persists one result", async ({
   await page.locator('[data-index="1"]').click();
   await expect(page.locator("#win")).toBeVisible();
   await expect(page.locator("#retry-save")).toBeVisible();
-  await page.locator("#play-again").click();
-  await expect(page.locator("#play-again")).toBeEnabled();
+  await expect(page.locator("#play-again")).toBeDisabled();
   await expect(page.locator("#win")).toBeVisible();
   await page.evaluate(() => (window as any).restoreWrites());
   await page.locator("#retry-save").click();
@@ -143,11 +146,29 @@ test("failed result save blocks next party; retry persists one result", async ({
       ),
     )
     .toBe(1);
-  await page.locator("#play-again").evaluate((button) => {
+  await page.locator("#result-home").evaluate((button) => {
     (button as HTMLButtonElement).click();
     (button as HTMLButtonElement).click();
   });
-  await expect(page.locator("#remaining")).toHaveText("28");
+  await expect(page.locator("#classic-mode")).toBeVisible();
+  const won = await page.evaluate(k => JSON.parse(localStorage.getItem(k)!).sessions.classic.current.board,key);
+  expect(won.filter(Boolean)).toEqual([]);
+  await openClassicNew(page,1);
+  await expect(page.locator("#win")).toBeHidden();
+  await expect.poll(()=>page.evaluate(k=>Boolean(JSON.parse(localStorage.getItem(k)!).meta.classicRun?.current),key)).toBe(true);
+  const next = await page.evaluate(
+    (k) => JSON.parse(localStorage.getItem(k)!),
+    key,
+  );
+  const deal = next.meta.classicRun;
+  const board = deal.current.board;
+  expect(deal.recent).toEqual([board.join("")]);
+  expect(deal.current.attempt).toBe(next.meta.attempts.classic.id);
+  expect(next.sessions.classic.current.board).toEqual(board);
+  expect(next.sessions.classic.current.moves).toBe(0);
+  await expect(page.locator("#remaining")).toHaveText(
+    String(board.filter(Boolean).length),
+  );
   await expect
     .poll(() =>
       page.evaluate(
