@@ -97,8 +97,24 @@ test("store configuration keeps live IDs, correct namespace and branding and is 
     expect(xml).toContain(env.APPMETRICA_API_KEY);
     expect(xml).not.toContain("demo-");
     expect(read("android/app/src/main/res/values/styles.xml")).toContain(
-      "windowSplashScreenAnimatedIcon",
+      'name="windowSplashScreenAnimatedIcon">@drawable/adaptive_art</item>',
     );
+    const res = "android/app/src/main/res";
+    const art = (file: string) => readFileSync(join(root, "native/android/branding", file));
+    expect(art("launcher-art.png").equals(readFileSync("store/icon-512.png"))).toBe(true);
+    for (const [density, size] of Object.entries({
+      mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192,
+    })) {
+      for (const name of ["ic_launcher", "ic_launcher_round"]) {
+        const png = readFileSync(join(root, res, "mipmap-" + density, name + ".png"));
+        expect(png.equals(art("icon-" + size + ".png"))).toBe(true);
+        expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size]);
+      }
+    }
+    for (const name of ["adaptive", "launcher"]) {
+      const image = readFileSync(join(root, res, "drawable", name + "_art.webp"));
+      expect(image.equals(art(name + "-art.webp"))).toBe(true);
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

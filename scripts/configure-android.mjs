@@ -193,8 +193,8 @@ if (!manifest.includes('android:name=".SeedsDailyReminder"'))
     '<receiver android:name=".SeedsDailyReminder" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver></application>',
   );
 writeFileSync(manifestPath, manifest);
-// Store, legacy launcher and splash share the selected 3 + 7 artwork.
-// Adaptive artwork includes extra gradient margin for Android masks.
+// Store, legacy launcher and splash share the gold 4 + 6 artwork.
+// The adaptive layer adds bleed for launcher and system splash masks.
 const res = "android/app/src/main/res";
 for (const [density, size] of Object.entries({
   mdpi: 48,
@@ -250,7 +250,7 @@ let styles = readFileSync(stylesPath, "utf8").replace(
   `<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
   <item name="android:background">@drawable/splash</item>
   <item name="windowSplashScreenBackground">@color/seed_paper</item>
-  <item name="windowSplashScreenAnimatedIcon">@drawable/seed_mark</item>
+  <item name="windowSplashScreenAnimatedIcon">@drawable/adaptive_art</item>
   <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
 </style>`,
 );
